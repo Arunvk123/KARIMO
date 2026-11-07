@@ -59,8 +59,23 @@ enabled() {
     [ "$(cfg enabled false)" = "true" ]
 }
 
+# /karimo:plan renames {slug} to {NNN}_{slug}, so accept either
 prd_dir() {
+    local match
+    if [ ! -d "$ROOT/.karimo/prds/$1" ]; then
+        for match in "$ROOT"/.karimo/prds/[0-9]*_"$1"; do
+            [ -d "$match" ] && { echo "$match"; return; }
+        done
+    fi
     echo "$ROOT/.karimo/prds/$1"
+}
+
+# PRD_{slug}.md, however the folder is numbered
+prd_file() {
+    local file
+    for file in "$(prd_dir "$1")"/PRD_*.md; do
+        [ -f "$file" ] && { echo "$file"; return; }
+    done
 }
 
 link_file() {
@@ -84,7 +99,7 @@ state_key() {
     case "$1" in
         pending|queued|ready) echo todo ;;
         running|active) echo in_progress ;;
-        pr-open|in-review|revision|ready-for-merge) echo in_review ;;
+        pr-open|in-review|needs-revision|awaiting-human|ready-for-merge|merging) echo in_review ;;
         needs-human-review|paused-at-gate|paused-wave-gate|paused-awaiting-response) echo awaiting_response ;;
         blocked|failed|crashed) echo blocked ;;
         merged|done|complete) echo complete ;;

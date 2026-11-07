@@ -123,9 +123,8 @@ clickup_task_id() {
 
 prd_title() {
     local slug="$1" title="" file
-    file="$(prd_dir "$slug")/PRD_$slug.md"
-    [ -f "$file" ] || file="$(prd_dir "$slug")/PRD.md"
-    [ -f "$file" ] && title=$(tr -d '\r' < "$file" | sed -n 's/^# *//p' | head -1 | sed 's/^PRD: *//')
+    file="$(prd_file "$slug")"
+    [ -n "$file" ] && title=$(tr -d '\r' < "$file" | sed -n 's/^# *//p' | head -1 | sed 's/^PRD: *//')
     echo "${title:-$slug}"
 }
 
@@ -214,9 +213,8 @@ cmd_check() {
 
 prd_description() {
     local slug="$1" file
-    file="$(prd_dir "$slug")/PRD_$slug.md"
-    [ -f "$file" ] || file="$(prd_dir "$slug")/PRD.md"
-    if [ -f "$file" ]; then
+    file="$(prd_file "$slug")"
+    if [ -n "$file" ]; then
         tr -d '\r' < "$file" | head -c 20000
     else
         printf 'PRD %s is being prepared by KARIMO.' "$slug"

@@ -178,6 +178,9 @@ check "cfg reads nested value and strips comment" "S1" "$(cfg_probe 'cfg space_i
 check "cfg reads deep value" "Awaiting Response" "$(cfg_probe 'status_name awaiting_response')"
 check "cfg falls back to default status name" "in draft" "$(cfg_probe 'status_name draft')"
 check "cfg does not read other sections" "fallback" "$(cfg_probe 'cfg name fallback')"
+check "needs-revision maps to review" "in_review" "$(cfg_probe 'state_key needs-revision')"
+check "awaiting-human maps to review" "in_review" "$(cfg_probe 'state_key awaiting-human')"
+check "paused is left alone" "unmapped" "$(cfg_probe 'state_key paused || echo unmapped')"
 
 PARSED=$(cfg_probe "tasks_jsonl '$PROJECT/.karimo/prds/demo/tasks.yaml'")
 check "parser finds both tasks" "2" "$(echo "$PARSED" | wc -l | tr -d ' ')"
@@ -308,6 +311,22 @@ check "PR link is posted when the status is rejected" "1" "$(grep -c 'pull/10' "
 check "only the status is queued" "set_status" "$(jq -rs 'map(.argv[0]) | join(",")' "$OUTBOX" | tr -d '\r')"
 unset FAKE_REJECT_PUT
 rm "$OUTBOX" "$FAKE/state/task"
+
+# --- Numbered PRD folders --------------------------------------------------------
+
+# /karimo:plan renames the folder, which must not lose the link
+mv "$PROJECT/.karimo/prds/demo" "$PROJECT/.karimo/prds/003_demo"
+printf '# PRD: Demo feature\n\nBody text.\n' > "$PROJECT/.karimo/prds/003_demo/PRD_demo.md"
+LINK="$PROJECT/.karimo/prds/003_demo/clickup.json"
+reset_log
+"$CLI" status demo 1a done
+check "status finds a numbered PRD folder" "1" "$(log_count 'PUT /task/')"
+reset_log
+"$CLI" prd sync demo
+check "prd sync reads PRD_slug.md" "1" "$(grep -c 'Body text' "$FAKE/state/bodies" | tr -d ' ')"
+mv "$PROJECT/.karimo/prds/003_demo" "$PROJECT/.karimo/prds/demo"
+rm "$PROJECT/.karimo/prds/demo/PRD_demo.md"
+LINK="$PROJECT/.karimo/prds/demo/clickup.json"
 
 # --- Opt-out -------------------------------------------------------------------
 
