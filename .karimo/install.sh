@@ -281,6 +281,22 @@ for skill in $(manifest_list "skills"); do
 done
 echo "  Copied $SKILL_COUNT skills"
 
+# Copy supporting plugin files from manifest (CLI tools and their libraries)
+echo "Copying plugin tools..."
+PLUGIN_FILE_COUNT=0
+for plugin_file in $(manifest_list "plugin_files"); do
+    src="$KARIMO_ROOT/.claude/$plugin_file"
+    dst="$TARGET_DIR/.claude/$plugin_file"
+    if [ -f "$src" ]; then
+        mkdir -p "$(dirname "$dst")"
+        cp "$src" "$dst"
+        PLUGIN_FILE_COUNT=$((PLUGIN_FILE_COUNT + 1))
+    else
+        echo -e "  ${YELLOW}Warning: Plugin file not found: $plugin_file${NC}"
+    fi
+done
+echo "  Copied $PLUGIN_FILE_COUNT plugin tool files"
+
 # Copy templates from manifest (supports subfolders)
 echo "Copying templates..."
 TEMPLATE_COUNT=0
@@ -643,6 +659,7 @@ echo "Installed files:"
 echo "  .claude/plugins/karimo/agents/    $MANIFEST_AGENTS agent definitions"
 echo "  .claude/plugins/karimo/commands/  $MANIFEST_COMMANDS slash commands (/karimo:*)"
 echo "  .claude/plugins/karimo/skills/    $MANIFEST_SKILLS skill definitions"
+echo "  .claude/plugins/karimo/{bin,lib}/ ClickUp CLI"
 echo "  .claude/plugins/karimo/KARIMO_RULES.md  Agent behavior rules"
 echo "  .karimo/templates/                $MANIFEST_TEMPLATES templates"
 echo "  .karimo/scripts/                  $MANIFEST_SCRIPTS CLI scripts"

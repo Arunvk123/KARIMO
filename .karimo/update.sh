@@ -687,6 +687,15 @@ fi
 # Remove deprecated files (manifest-driven)
 cleanup_deprecated "$PROJECT_ROOT" "$MANIFEST"
 
+# Update supporting plugin files (CLI tools and their libraries)
+echo "  Updating plugin tools..."
+for plugin_file in $(manifest_list "plugin_files" "$MANIFEST"); do
+    if [ -f "$KARIMO_SOURCE/.claude/$plugin_file" ]; then
+        mkdir -p "$(dirname "$PROJECT_ROOT/.claude/$plugin_file")"
+        cp "$KARIMO_SOURCE/.claude/$plugin_file" "$PROJECT_ROOT/.claude/$plugin_file"
+    fi
+done
+
 # Update templates
 echo "  Updating templates..."
 for template in $(manifest_list "templates" "$MANIFEST"); do

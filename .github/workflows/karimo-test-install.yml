@@ -48,13 +48,13 @@ jobs:
 
           echo "Agents: $AGENTS (expected 22)"
           echo "Commands: $COMMANDS (expected 11)"
-          echo "Skills: $SKILLS (expected 8)"
+          echo "Skills: $SKILLS (expected 9)"
           echo "Templates: $TEMPLATES (expected 21)"
 
           # Verify counts match expected values (v9.7.1)
           [ "$AGENTS" -eq 22 ] || { echo "❌ Agent count mismatch"; exit 1; }
           [ "$COMMANDS" -eq 11 ] || { echo "❌ Command count mismatch"; exit 1; }
-          [ "$SKILLS" -eq 8 ] || { echo "❌ Skill count mismatch"; exit 1; }
+          [ "$SKILLS" -eq 9 ] || { echo "❌ Skill count mismatch"; exit 1; }
           [ "$TEMPLATES" -eq 21 ] || { echo "❌ Template count mismatch"; exit 1; }
 
           echo "✓ All file counts verified"
@@ -67,6 +67,12 @@ jobs:
             ls .karimo/providers/$provider/scripts/*.sh >/dev/null || { echo "❌ $provider scripts missing"; exit 1; }
           done
           echo "✓ Providers installed"
+
+      - name: Verify ClickUp CLI installed
+        run: |
+          cd /tmp/test-project
+          bash .claude/plugins/karimo/bin/karimo-clickup help > /dev/null || { echo "❌ karimo-clickup failed"; exit 1; }
+          echo "✓ ClickUp CLI installed"
 
       - name: Verify PM agent topology
         run: |

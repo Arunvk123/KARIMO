@@ -185,6 +185,18 @@ else
     fail_test "Provider file mismatch" "$(diff <(echo "$MANIFEST_PROVIDER_FILES") <(echo "$ACTUAL_PROVIDER_FILES") | grep '^[<>]' | tr '\n' ' ')"
 fi
 
+# Test 8c: Verify MANIFEST plugin tool files match disk, in both directions
+info "Test 5c: Verifying MANIFEST plugin tool files match disk"
+
+MANIFEST_PLUGIN_FILES=$(manifest_list "plugin_files" | sort)
+ACTUAL_PLUGIN_FILES=$(cd .claude && find plugins/karimo/bin plugins/karimo/lib -type f 2>/dev/null | sort)
+
+if [ -n "$MANIFEST_PLUGIN_FILES" ] && [ "$MANIFEST_PLUGIN_FILES" = "$ACTUAL_PLUGIN_FILES" ]; then
+    pass_test "All plugin tool files listed in MANIFEST: $(echo "$ACTUAL_PLUGIN_FILES" | wc -l | tr -d ' ') files"
+else
+    fail_test "Plugin tool file mismatch" "$(diff <(echo "$MANIFEST_PLUGIN_FILES") <(echo "$ACTUAL_PLUGIN_FILES") | grep '^[<>]' | tr '\n' ' ')"
+fi
+
 # Test 9: Verify new PM agents exist (v8 plugin structure)
 info "Test 6: Verifying PM agent topology"
 

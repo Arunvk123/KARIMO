@@ -277,7 +277,8 @@ When you run `install.sh`, these files are added:
 |----------|----------|
 | `.claude/plugins/karimo/agents/` | **22** agent definitions (16 coordination + 6 task agents) |
 | `.claude/plugins/karimo/commands/` | **11** slash commands |
-| `.claude/plugins/karimo/skills/` | **8** skills (2 coordination + 3 research + 3 task agent) |
+| `.claude/plugins/karimo/skills/` | **9** skills (3 coordination + 3 research + 3 task agent) |
+| `.claude/plugins/karimo/bin/`, `lib/` | `karimo-clickup` CLI (ClickUp integration) |
 | `.claude/plugins/karimo/KARIMO_RULES.md` | Agent behavior rules |
 | `.karimo/templates/` | **18** templates |
 | `.karimo/scripts/` | **1** CLI script (asset management) |
@@ -293,7 +294,7 @@ When you run `install.sh`, these files are added:
 
 ### Skills
 
-**Coordination skills:** bash-utilities, orchestration-inference
+**Coordination skills:** bash-utilities, clickup-api, orchestration-inference
 
 **Research skills:** research-methods, external-research, firecrawl-web-tools
 

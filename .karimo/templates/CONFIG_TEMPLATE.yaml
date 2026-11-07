@@ -175,6 +175,37 @@ final_merge_gate:
 # Pre-execution prompt
 pre_execution_prompt: true    # Show execution configuration before running
 
+# ClickUp integration (v9.12) — written by /karimo:configure --clickup
+# The API token is read from the environment, never stored here.
+integrations:
+  clickup:
+    enabled: false              # false = opted out
+    workspace_id: ""            # ClickUp workspace (team) id
+    space_id: ""                # Linked Space (one Space per repo)
+    space_name: ""
+    karimo_user_id: ""          # Dedicated KARIMO member
+    space_template_id: ""       # Optional Space template for new Spaces
+    token_env: CLICKUP_API_TOKEN
+    linked_at: ""               # ISO timestamp
+
+    # KARIMO status -> ClickUp status name (matched case-insensitively)
+    statuses:
+      draft: "in draft"         # Human-only; KARIMO ignores these tasks
+      todo: "to do"
+      in_progress: "in progress"
+      awaiting_response: "awaiting response"
+      in_review: "in review"
+      blocked: "blocked"
+      complete: "complete"
+
+    mentions:
+      fallback_user_id: ""      # Used when no owner resolves
+
+    sync:
+      progress_comments: milestones  # all | milestones | none
+      link_prs: true                 # Add [CU-{id}] to PR titles
+      create_dependencies: true      # Mirror depends_on in ClickUp
+
 # Claude subscription configuration (v9.10)
 subscription:
   plan: none                  # none | pro | max-5x | max-20x | team-standard | team-premium | enterprise

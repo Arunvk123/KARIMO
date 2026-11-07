@@ -179,6 +179,7 @@
   ],
   "skills": [
     "plugins/karimo/skills/bash-utilities.md",
+    "plugins/karimo/skills/clickup-api.md",
     "plugins/karimo/skills/code-standards.md",
     "plugins/karimo/skills/doc-standards.md",
     "plugins/karimo/skills/external-research.md",
@@ -216,6 +217,12 @@
     "native-hooks/worktree-cleanup.sh",
     "native-hooks/subagent-cleanup.sh",
     "native-hooks/session-cleanup.sh"
+  ],
+  "plugin_files": [
+    "plugins/karimo/bin/karimo-clickup",
+    "plugins/karimo/lib/clickup/api.sh",
+    "plugins/karimo/lib/clickup/config.sh",
+    "plugins/karimo/lib/clickup/sync.sh"
   ],
   "providers": [
     "code-review/manifest.yaml",
