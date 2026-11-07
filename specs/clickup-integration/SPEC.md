@@ -71,6 +71,7 @@ Related files in this folder:
 | D-19 | Progress comments default to **milestones**; every question **always** posts a comment **and** sets `Awaiting Response`, whatever the comment setting | Q&A |
 | D-20 | PR titles reference the ClickUp task by its **Custom Task ID if it has one**, otherwise `CU-{id}` (auto-detect) | Q&A |
 | D-21 | ~~One shared "KARIMO Project" Space template~~ — superseded by D-22 (template now optional) | Q&A |
+| D-23 | The CLI lives **inside the plugin** (`bin/` + `lib/clickup/`) so marketplace installs get it; `manifest.draft.yaml` is not used. Spec references to `clickup.sh` mean `karimo-clickup` | Q&A |
 | D-22 | `/karimo:configure` adds missing Space statuses through the **ClickUp connector** (dry-run preview, then apply); template optional; runtime stays REST | Verification + Q&A |
 
 ---
@@ -369,7 +370,7 @@ Per-PRD opt-out in `.karimo/prds/{slug}/.execution_config.json`:
 ### 7.2 Mapping — `.karimo/prds/{slug}/clickup.json`
 
 Committed. Records the folder, list, PRD control task, owner, and per-task ClickUp
-IDs and last synced status. See [`clickup-link.schema.json`](clickup-link.schema.json).
+IDs. Live status is read from ClickUp, so running KARIMO does not dirty this file. See [`clickup-link.schema.json`](clickup-link.schema.json).
 `tasks.yaml` is **not** modified; ClickUp IDs live only here.
 
 ### 7.3 Clarifications — `.karimo/prds/{slug}/clarifications.json`
@@ -552,10 +553,10 @@ for each repo in worker.yaml:
 
 | Path | Purpose |
 |------|---------|
-| `.karimo/providers/clickup/manifest.yaml` | Provider manifest (draft: [`manifest.draft.yaml`](manifest.draft.yaml)) |
-| `.karimo/providers/clickup/scripts/clickup.sh` | CLI entry point (subcommands below) |
-| `.karimo/providers/clickup/scripts/lib/api.sh` | `curl` wrapper: auth header, JSON, retries, 429 backoff, token masking |
-| `.karimo/providers/clickup/scripts/lib/map.sh` | Read/write `clickup.json`, status mapping, outbox |
+| `.claude/plugins/karimo/bin/karimo-clickup` | CLI entry point, on `PATH` for marketplace installs (D-23) |
+| `.claude/plugins/karimo/lib/clickup/api.sh` | `curl` wrapper: auth, retries, 429 backoff |
+| `.claude/plugins/karimo/lib/clickup/config.sh` | Config, paths, state mapping, `tasks.yaml` parser |
+| `.claude/plugins/karimo/lib/clickup/sync.sh` | Commands, `clickup.json`, outbox |
 | `.claude/plugins/karimo/skills/clickup-api.md` | How agents call `clickup.sh`, comment formats, sync rules |
 | `.claude/plugins/karimo/skills/interaction-modes.md` | Mode resolution + ask protocol (§6) |
 | `.claude/plugins/karimo/commands/clickup.md` | `/karimo:clickup {link\|sync\|intake\|check\|mode}` |

@@ -180,6 +180,7 @@ KARIMO is an autonomous development **methodology** delivered via Claude Code co
 | `/karimo:configure` | Create or update project configuration |
 | `/karimo:update` | Check for and apply KARIMO updates |
 | `/karimo:doctor [--test]` | Check installation health |
+| `/karimo:clickup {check\|sync}` | Check the ClickUp link and resend queued updates |
 | `/karimo:help` | Help & documentation search |
 
 ---
@@ -276,7 +277,7 @@ When you run `install.sh`, these files are added:
 | Location | Contents |
 |----------|----------|
 | `.claude/plugins/karimo/agents/` | **22** agent definitions (16 coordination + 6 task agents) |
-| `.claude/plugins/karimo/commands/` | **11** slash commands |
+| `.claude/plugins/karimo/commands/` | **12** slash commands |
 | `.claude/plugins/karimo/skills/` | **9** skills (3 coordination + 3 research + 3 task agent) |
 | `.claude/plugins/karimo/bin/`, `lib/` | `karimo-clickup` CLI (ClickUp integration) |
 | `.claude/plugins/karimo/KARIMO_RULES.md` | Agent behavior rules |
@@ -308,6 +309,7 @@ When you run `install.sh`, these files are added:
 |----------|---------|
 | [ARCHITECTURE.md](.karimo/docs/ARCHITECTURE.md) | System design and integration |
 | [CI-CD.md](.karimo/docs/CI-CD.md) | CI/CD integration and preview deployments |
+| [CLICKUP.md](.karimo/docs/CLICKUP.md) | ClickUp project tracking |
 | [COMMANDS.md](.karimo/docs/COMMANDS.md) | Slash command reference |
 | [COMMIT-STRATEGY.md](.karimo/docs/COMMIT-STRATEGY.md) | Atomic commit lifecycle and templates |
 | [COMPOUND-LEARNING.md](.karimo/docs/COMPOUND-LEARNING.md) | Two-scope learning system |
