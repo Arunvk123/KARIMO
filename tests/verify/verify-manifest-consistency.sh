@@ -173,6 +173,18 @@ else
     fail_test "Missing templates" "${MISSING_TEMPLATES[*]}"
 fi
 
+# Test 8b: Verify MANIFEST providers match disk, in both directions
+info "Test 5b: Verifying MANIFEST providers match disk"
+
+MANIFEST_PROVIDER_FILES=$(manifest_list "providers" | sort)
+ACTUAL_PROVIDER_FILES=$(cd .karimo/providers 2>/dev/null && find . -type f | sed 's|^\./||' | sort)
+
+if [ -n "$MANIFEST_PROVIDER_FILES" ] && [ "$MANIFEST_PROVIDER_FILES" = "$ACTUAL_PROVIDER_FILES" ]; then
+    pass_test "All provider files listed in MANIFEST: $(echo "$ACTUAL_PROVIDER_FILES" | wc -l | tr -d ' ') files"
+else
+    fail_test "Provider file mismatch" "$(diff <(echo "$MANIFEST_PROVIDER_FILES") <(echo "$ACTUAL_PROVIDER_FILES") | grep '^[<>]' | tr '\n' ' ')"
+fi
+
 # Test 9: Verify new PM agents exist (v8 plugin structure)
 info "Test 6: Verifying PM agent topology"
 

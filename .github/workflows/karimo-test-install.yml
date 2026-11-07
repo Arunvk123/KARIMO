@@ -59,6 +59,15 @@ jobs:
 
           echo "✓ All file counts verified"
 
+      - name: Verify providers installed
+        run: |
+          cd /tmp/test-project
+          for provider in code-review greptile; do
+            test -f ".karimo/providers/$provider/manifest.yaml" || { echo "❌ $provider manifest missing"; exit 1; }
+            ls .karimo/providers/$provider/scripts/*.sh >/dev/null || { echo "❌ $provider scripts missing"; exit 1; }
+          done
+          echo "✓ Providers installed"
+
       - name: Verify PM agent topology
         run: |
           cd /tmp/test-project

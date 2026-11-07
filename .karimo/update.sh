@@ -484,6 +484,7 @@ UPDATED_COMMANDS=0
 UPDATED_SKILLS=0
 UPDATED_TEMPLATES=0
 UPDATED_SCRIPTS=0
+UPDATED_PROVIDERS=0
 UPDATED_WORKFLOWS=0
 
 # Create directories if needed (v8+ plugin structure)
@@ -701,6 +702,16 @@ for script in $(manifest_list "scripts" "$MANIFEST"); do
     if [ -f "$KARIMO_SOURCE/.karimo/scripts/$script" ]; then
         cp "$KARIMO_SOURCE/.karimo/scripts/$script" "$PROJECT_ROOT/.karimo/scripts/"
         UPDATED_SCRIPTS=$((UPDATED_SCRIPTS + 1))
+    fi
+done
+
+# Update providers (keeps subfolders; custom providers are left alone)
+echo "  Updating providers..."
+for provider_file in $(manifest_list "providers" "$MANIFEST"); do
+    if [ -f "$KARIMO_SOURCE/.karimo/providers/$provider_file" ]; then
+        mkdir -p "$(dirname "$PROJECT_ROOT/.karimo/providers/$provider_file")"
+        cp "$KARIMO_SOURCE/.karimo/providers/$provider_file" "$PROJECT_ROOT/.karimo/providers/$provider_file"
+        UPDATED_PROVIDERS=$((UPDATED_PROVIDERS + 1))
     fi
 done
 
@@ -933,7 +944,7 @@ attempt_git_commit() {
 
     # Count updated components for commit message
     local updated_count=0
-    updated_count=$((UPDATED_AGENTS + UPDATED_COMMANDS + UPDATED_SKILLS + UPDATED_TEMPLATES + UPDATED_SCRIPTS + UPDATED_WORKFLOWS))
+    updated_count=$((UPDATED_AGENTS + UPDATED_COMMANDS + UPDATED_SKILLS + UPDATED_TEMPLATES + UPDATED_SCRIPTS + UPDATED_PROVIDERS + UPDATED_WORKFLOWS))
 
     # Build commit message
     local commit_message="chore(karimo): update to v${LATEST_VERSION}
@@ -946,6 +957,7 @@ Updated components:
 - ${UPDATED_SKILLS} skills
 - ${UPDATED_TEMPLATES} templates
 - ${UPDATED_SCRIPTS} scripts
+- ${UPDATED_PROVIDERS} provider files
 - ${UPDATED_WORKFLOWS} workflows
 - KARIMO_RULES.md
 - VERSION, MANIFEST.json
@@ -999,6 +1011,7 @@ echo "  • $UPDATED_COMMANDS commands"
 echo "  • $UPDATED_SKILLS skills"
 echo "  • $UPDATED_TEMPLATES templates"
 echo "  • $UPDATED_SCRIPTS scripts"
+echo "  • $UPDATED_PROVIDERS provider files"
 echo "  • $UPDATED_WORKFLOWS workflows"
 echo "  • KARIMO_RULES.md"
 echo "  • VERSION, MANIFEST.json"

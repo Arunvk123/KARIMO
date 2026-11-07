@@ -153,6 +153,7 @@ The update replaces these KARIMO-managed files:
 | Agents | `.claude/agents/` | All karimo agent definitions |
 | Skills | `.claude/skills/` | All karimo skill definitions |
 | Templates | `.karimo/templates/` | PRD, task, status templates |
+| Providers | `.karimo/providers/` | Built-in provider manifests and scripts (custom providers are left alone) |
 | Rules | `.claude/KARIMO_RULES.md` | Agent behavior rules |
 | Workflows | `.github/workflows/` | Only existing workflows (won't add new optional ones) |
 

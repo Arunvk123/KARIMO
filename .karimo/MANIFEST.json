@@ -217,6 +217,12 @@
     "native-hooks/subagent-cleanup.sh",
     "native-hooks/session-cleanup.sh"
   ],
+  "providers": [
+    "code-review/manifest.yaml",
+    "code-review/scripts/parse_code_review.sh",
+    "greptile/manifest.yaml",
+    "greptile/scripts/parse_greptile.sh"
+  ],
   "settings": {
     "hooks": ".claude/settings.json"
   },

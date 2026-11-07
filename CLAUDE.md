@@ -281,6 +281,7 @@ When you run `install.sh`, these files are added:
 | `.claude/plugins/karimo/KARIMO_RULES.md` | Agent behavior rules |
 | `.karimo/templates/` | **18** templates |
 | `.karimo/scripts/` | **1** CLI script (asset management) |
+| `.karimo/providers/` | Built-in review provider manifests and scripts |
 
 **Optional:** Run `/karimo:configure --review` to choose and configure your automated code review provider (Greptile or Claude Code Review).
 

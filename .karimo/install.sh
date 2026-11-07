@@ -223,6 +223,7 @@ mkdir -p "$TARGET_DIR/.claude/plugins/karimo/skills"
 mkdir -p "$TARGET_DIR/.claude/plugins/karimo/.claude-plugin"
 mkdir -p "$TARGET_DIR/.karimo/templates"
 mkdir -p "$TARGET_DIR/.karimo/scripts"
+mkdir -p "$TARGET_DIR/.karimo/providers"
 mkdir -p "$TARGET_DIR/.karimo/prds"
 mkdir -p "$TARGET_DIR/.karimo/findings/by-prd"
 mkdir -p "$TARGET_DIR/.karimo/findings/by-pattern"
@@ -311,6 +312,22 @@ for script in $(manifest_list "scripts"); do
     fi
 done
 echo "  Copied $SCRIPT_COUNT scripts"
+
+# Copy providers from manifest (supports subfolders; custom providers are left alone)
+echo "Copying providers..."
+PROVIDER_FILE_COUNT=0
+for provider_file in $(manifest_list "providers"); do
+    src="$KARIMO_ROOT/.karimo/providers/$provider_file"
+    dst="$TARGET_DIR/.karimo/providers/$provider_file"
+    if [ -f "$src" ]; then
+        mkdir -p "$(dirname "$dst")"
+        cp "$src" "$dst"
+        PROVIDER_FILE_COUNT=$((PROVIDER_FILE_COUNT + 1))
+    else
+        echo -e "  ${YELLOW}Warning: Provider file not found: $provider_file${NC}"
+    fi
+done
+echo "  Copied $PROVIDER_FILE_COUNT provider files"
 
 # Copy version tracking and manifest
 echo "Setting version..."
@@ -615,6 +632,7 @@ MANIFEST_COMMANDS=$(manifest_count "commands")
 MANIFEST_SKILLS=$(manifest_count "skills")
 MANIFEST_TEMPLATES=$(manifest_count "templates")
 MANIFEST_SCRIPTS=$(manifest_count "scripts")
+MANIFEST_PROVIDERS=$(manifest_count "providers")
 
 echo
 echo -e "${GREEN}╭──────────────────────────────────────────────────────────────╮${NC}"
@@ -628,6 +646,7 @@ echo "  .claude/plugins/karimo/skills/    $MANIFEST_SKILLS skill definitions"
 echo "  .claude/plugins/karimo/KARIMO_RULES.md  Agent behavior rules"
 echo "  .karimo/templates/                $MANIFEST_TEMPLATES templates"
 echo "  .karimo/scripts/                  $MANIFEST_SCRIPTS CLI scripts"
+echo "  .karimo/providers/                $MANIFEST_PROVIDERS provider files"
 echo "  .karimo/VERSION                   Version tracking"
 echo "  .karimo/MANIFEST.json             File inventory"
 echo "  .github/ISSUE_TEMPLATE/           1 issue template"
