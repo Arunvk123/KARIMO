@@ -653,7 +653,13 @@ ClickUp connector and REST API v2 (personal token). Plan limit observed:
 | V-6 | GitHub linking by `[CU-{id}]` | **Works once the repo is linked to the task's Space** in ClickUp's GitHub settings. The first attempt failed because the repo was linked to Karimo-Coder while the task was in Team Space. With the task in Karimo-Coder, draft PR #2 appeared in the task's `git_links` (url, number, title, state, draft, branches) within about a minute of retitling + pushing | Configure checks the repo is linked to **the same Space** KARIMO is linked to; `doctor` checks a recent KARIMO PR appears in `git_links`. `git_links` can also be read to confirm PR state from ClickUp |
 | V-7 | Background waiter wakes the session | **Works**: a background shell task re-invoked the session on completion with no user input | Remote-mode design (§6.3) holds |
 | V-8 | Claude auth on the server | Community reports of 401s with `CLAUDE_CODE_OAUTH_TOKEN` in `claude -p` (one still open) | Worker defaults to `ANTHROPIC_API_KEY`; re-test on the server |
-| V-9 | Providers reaching target repos | **Not installed**: `MANIFEST.json` has no `providers` key and `install.sh`/`update.sh` never copy `.karimo/providers/`, while `agents/pm-reviewer.md:199` reads manifests from there | **Pre-existing bug** for greptile/code-review; fix as Phase 0 (see §14) |
+| V-9 | Providers reaching target repos | **Fixed for install.sh/update.sh** (`a8276f8`). They never copied `.karimo/providers/`, so `pm-reviewer` always took its legacy fallback (no crash). **Still open for marketplace installs:** the plugin source is `.claude/plugins/karimo` only, so nothing under `.karimo/` is delivered | Phase 0 done; see "Distribution" below |
+
+**Distribution (open decision).** The README's recommended marketplace install ships only
+`.claude/plugins/karimo`. 17 plugin files reference `.karimo/templates`, `.karimo/scripts` or
+`.karimo/providers`, which those installs do not have. Per the plugin docs, `bin/` inside a plugin
+is on the Bash tool's `PATH` while the plugin is enabled, and `${CLAUDE_PLUGIN_ROOT}` is
+substituted in command, skill and agent Markdown but is **not** set in Bash tool commands.
 
 Other findings:
 
@@ -681,7 +687,7 @@ Other findings:
 
 ### Phase 0 — Fix provider installation (patch release)
 
-- [ ] Add a `providers` section to `MANIFEST.json` and copy `.karimo/providers/**` in
+- [x] Add a `providers` section to `MANIFEST.json` and copy `.karimo/providers/**` in
       `install.sh` and `update.sh` (V-9). Verify greptile/code-review manifests exist in a
       fresh install.
 
