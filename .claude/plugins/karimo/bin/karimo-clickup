@@ -1,0 +1,81 @@
+#!/bin/bash
+# KARIMO ClickUp CLI. Sync commands never fail KARIMO: when ClickUp cannot be
+# reached they queue the call in the PRD's outbox and exit 0.
+#
+# Marketplace installs get this on PATH through the plugin's bin/ folder;
+# install.sh projects run .claude/plugins/karimo/bin/karimo-clickup.
+
+set -uo pipefail
+
+SELF="$(readlink -f "${BASH_SOURCE[0]}" 2>/dev/null || echo "${BASH_SOURCE[0]}")"
+LIB="$(cd "$(dirname "$SELF")/../lib/clickup" && pwd)"
+# shellcheck source=/dev/null
+source "$LIB/config.sh"
+# shellcheck source=/dev/null
+source "$LIB/api.sh"
+# shellcheck source=/dev/null
+source "$LIB/sync.sh"
+
+usage() {
+    cat <<'EOF'
+Usage: karimo-clickup <command>
+
+Setup:
+  check                                Verify token, Space and statuses
+  whoami                               Show the token's ClickUp user
+  space find <name>                    Find a Space by name
+  space create <name>                  Create a Space
+
+Sync (no-ops when integration is off; failures go to the outbox):
+  prd init <slug> [--title <title>]    Create Folder, Tasks list, PRD control task
+  prd sync <slug>                      Update the PRD control task description
+  tasks sync <slug>                    Create or update tasks from tasks.yaml
+  status <slug> <task_id|prd> <state>  Set status from a KARIMO state
+  comment <slug> <task_id|prd> --file <path> [--level progress|milestone|always]
+  pr <slug> <task_id> <url>            Record a PR: In Review + link comment
+  pr-ref <slug> <task_id>              Print the PR title reference, e.g. [CU-abc]
+  outbox flush [<slug>]                Retry queued calls
+EOF
+}
+
+command="${1:-}"
+[ $# -gt 0 ] && shift
+
+case "$command" in
+    check) cmd_check "$@" ;;
+    whoami) cmd_whoami "$@" ;;
+    space)
+        sub="${1:-}"
+        [ $# -gt 0 ] && shift
+        case "$sub" in
+            find) cmd_space_find "$@" ;;
+            create) cmd_space_create "$@" ;;
+            *) usage; exit 1 ;;
+        esac
+        ;;
+    prd)
+        sub="${1:-}"
+        [ $# -gt 0 ] && shift
+        case "$sub" in
+            init) sync_guarded prd_init "$@" ;;
+            sync) sync_guarded prd_sync "$@" ;;
+            *) usage; exit 1 ;;
+        esac
+        ;;
+    tasks)
+        [ "${1:-}" = "sync" ] || { usage; exit 1; }
+        shift
+        sync_guarded tasks_sync "$@"
+        ;;
+    status) sync_guarded set_status "$@" ;;
+    comment) sync_guarded post_comment "$@" ;;
+    pr) sync_guarded record_pr "$@" ;;
+    pr-ref) cmd_pr_ref "$@" ;;
+    outbox)
+        [ "${1:-}" = "flush" ] || { usage; exit 1; }
+        shift
+        cmd_outbox_flush "$@"
+        ;;
+    help|--help|-h|"") usage ;;
+    *) usage; exit 1 ;;
+esac
