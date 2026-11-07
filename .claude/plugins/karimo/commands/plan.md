@@ -571,6 +571,14 @@ Co-Authored-By: Claude <noreply@anthropic.com>"
 
 **Rationale:** Atomic commits keep PRD generation separate from brief generation and task execution. If the session is interrupted after PRD approval but before execution, the PRD artifacts are safely committed.
 
+**Step 8d: Update ClickUp**
+
+Publish the approved PRD to the PRD control task. This does nothing when ClickUp is off:
+
+```bash
+bash "$(command -v karimo-clickup || echo .claude/plugins/karimo/bin/karimo-clickup)" prd sync {slug}
+```
+
 ---
 
 ## Error Messages

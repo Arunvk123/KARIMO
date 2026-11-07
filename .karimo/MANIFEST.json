@@ -165,6 +165,7 @@
     "plugins/karimo/agents/tester-opus.md"
   ],
   "commands": [
+    "plugins/karimo/commands/clickup.md",
     "plugins/karimo/commands/configure.md",
     "plugins/karimo/commands/dashboard.md",
     "plugins/karimo/commands/doctor.md",

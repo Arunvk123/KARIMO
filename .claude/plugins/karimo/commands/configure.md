@@ -5,7 +5,7 @@ Create or update KARIMO configuration in `.karimo/config.yaml`. Use this when yo
 ## Usage
 
 ```
-/karimo:configure              # Basic Mode (default): 3 questions, ~5 min
+/karimo:configure              # Basic Mode (default): 5 questions, ~5 min
 /karimo:configure --advanced   # Advanced Mode: Full control, 9+ questions, ~15 min
 /karimo:configure --auto       # Auto Mode: Zero prompts, accepts all defaults, <1 min
 /karimo:configure --reset      # Start fresh, ignore existing config
@@ -17,13 +17,14 @@ Create or update KARIMO configuration in `.karimo/config.yaml`. Use this when yo
 /karimo:configure --cd           # Configure CD provider to skip KARIMO branches
 /karimo:configure --check        # Show current configuration status
 /karimo:configure --subscription # Configure Claude subscription for usage estimation
+/karimo:configure --clickup      # Link this repository to a ClickUp Space
 ```
 
 **Configuration Modes:**
 
 | Mode | Time | Questions | Best For |
 |------|------|-----------|----------|
-| **Basic** (default) | ~5 min | 4 | Quick setup, standard projects |
+| **Basic** (default) | ~5 min | 5 | Quick setup, standard projects |
 | **Advanced** (`--advanced`) | ~15 min | 10+ | Custom setup, non-standard projects |
 | **Auto** (`--auto`) | <1 min | 0 | CI/CD, testing, scripted installs |
 
@@ -757,6 +758,72 @@ Test by pushing:
 
 ---
 
+### Quick Install: `--clickup` Flag (ClickUp Space Link)
+
+Links this repository to a ClickUp Space. See [CLICKUP.md](../../../../.karimo/docs/CLICKUP.md).
+
+**Prerequisites:** `.karimo/config.yaml` must exist, and `curl` and `jq` must be installed.
+
+In the steps below, run the CLI as `bash "$(command -v karimo-clickup || echo .claude/plugins/karimo/bin/karimo-clickup)" <command>`. Ask the user with AskUserQuestion:
+
+```
+header: "ClickUp"
+question: "Track this project in ClickUp?"
+options:
+  - label: "Link an existing Space"
+    description: "Find a Space by name and link this repository to it"
+  - label: "Create a new Space"
+    description: "Create a Space for this repository"
+  - label: "No (opt out)"
+    description: "Keep KARIMO working without ClickUp. You can link one later."
+```
+
+**If "No" selected:** write `integrations.clickup.enabled: false` and stop.
+
+**Otherwise:**
+
+1. **Check the token.** Run `karimo-clickup whoami`. If it fails, tell the user to create a personal API token for the dedicated KARIMO ClickUp member (ClickUp → Settings → Apps), and either export `CLICKUP_API_TOKEN` or put `CLICKUP_API_TOKEN=pk_...` in `~/.karimo/clickup.env`. Never ask them to paste the token into the conversation. Save `integrations.clickup.enabled: false` and stop until the token exists.
+
+2. **Find or create the Space.**
+   - Link: `karimo-clickup space find "{name}"`. Confirm the match with the user.
+   - Create: `karimo-clickup space create "{name}"`, defaulting the name to the repository name. If `space_template_id` is set, create the Space from that template in ClickUp instead.
+
+3. **Add missing statuses.** The REST API cannot create Space statuses, so this one step uses the ClickUp connector:
+   - Compare the Space's statuses with the seven required ones: in draft, to do, in progress, awaiting response, in review, blocked, complete.
+   - If the connector is available, call `clickup_execute_operator` with model `space_status`, operator `update_many`, `parameters: {space_id}` and `body: {dry_run: true, add: [{status: "in draft", type: "custom", orderindex: 1}, ...]}`. Show the user the preview and ask for confirmation.
+   - On confirmation, repeat without `dry_run`. If it times out, list the statuses again before retrying, because it may have worked.
+   - A Space has exactly one `open` and one `closed` status, so add every missing status as `custom`. Reuse an existing `complete` whatever its type.
+   - If the connector is not available, list the missing statuses and wait while the user adds them in ClickUp.
+
+4. **Link GitHub.** Tell the user to link this repository to **the same Space** in ClickUp's GitHub integration settings. PRs only appear on tasks when the repository and the task share a Space.
+
+5. **Save the link.** Write to `.karimo/config.yaml`, using the section in `.karimo/templates/CONFIG_TEMPLATE.yaml` if available:
+   ```yaml
+   integrations:
+     clickup:
+       enabled: true
+       workspace_id: "{workspace}"
+       space_id: "{space}"
+       space_name: "{name}"
+       karimo_user_id: "{id from whoami}"
+       token_env: CLICKUP_API_TOKEN
+       linked_at: "{ISO timestamp}"
+       mentions:
+         fallback_user_id: "{user who receives questions when no owner resolves}"
+       sync:
+         progress_comments: milestones
+         link_prs: true
+         create_dependencies: true
+   ```
+
+6. **Ignore the outbox.** Add `.karimo/prds/*/clickup-outbox.jsonl` to `.gitignore` if it is not there.
+
+7. **Verify.** Run `karimo-clickup check` and show the result.
+
+**Exit after linking.** The `--clickup` flag is a quick-install shortcut, not a configuration flow.
+
+---
+
 ### Quick Check: `--check` Flag (View Configuration Status)
 
 When the `--check` flag is passed, display current configuration without making changes:
@@ -780,6 +847,7 @@ GitHub:         opensesh/my-project
 Review Provider: greptile
 CD Provider:    vercel (configured)
 Subscription:   Max 5× (~220K tokens/5hr)
+ClickUp:        Acme Web (linked)
 
 Last Updated:   2026-03-11 10:30 AM
 ```
@@ -790,6 +858,7 @@ Read values from `.karimo/config.yaml`:
 - Review provider (none, greptile, code-review)
 - CD provider and status from `cd` section (if exists)
 - Subscription plan and capacity from `subscription` section (if exists)
+- ClickUp Space from `integrations.clickup` (`not linked` when disabled or missing)
 - Last modified timestamp of config.yaml file
 
 **Subscription display formats:**
@@ -1145,7 +1214,7 @@ Let's confirm a few key settings...
 
 ### Basic Step 2: Confirm Detection
 
-**Question 1 of 4: Confirm detected settings**
+**Question 1 of 5: Confirm detected settings**
 
 Use AskUserQuestion:
 
@@ -1172,7 +1241,7 @@ options:
 
 ### Basic Step 3: File Boundaries
 
-**Question 2 of 4: Which files should agents never touch?**
+**Question 2 of 5: Which files should agents never touch?**
 
 Show common patterns based on detected framework:
 
@@ -1220,7 +1289,7 @@ Link to: `.karimo/docs/GLOB_PATTERNS.md`
 
 ### Basic Step 4: Automated Review
 
-**Question 3 of 4: Enable automated code review?**
+**Question 3 of 5: Enable automated code review?**
 
 Use AskUserQuestion:
 
@@ -1257,9 +1326,17 @@ options:
 
 ---
 
+### Basic Step 4.5: ClickUp
+
+**Question 4 of 5: Track this project in ClickUp?**
+
+Run the `--clickup` flow above. If the user opts out, document in config.yaml: `integrations.clickup.enabled: false`
+
+---
+
 ### Basic Step 5: Claude Subscription
 
-**Question 4 of 4: What Claude subscription are you using?**
+**Question 5 of 5: What Claude subscription are you using?**
 
 Use AskUserQuestion:
 
@@ -1317,7 +1394,7 @@ fi
 
 ### Basic Mode: Save Configuration
 
-After 4 questions answered, save to `.karimo/config.yaml`:
+After 5 questions answered, save to `.karimo/config.yaml`:
 
 ```yaml
 config_version: "2.0"

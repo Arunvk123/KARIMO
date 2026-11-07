@@ -47,13 +47,13 @@ jobs:
           TEMPLATES=$((TEMPLATES_MD + TEMPLATES_JSON))
 
           echo "Agents: $AGENTS (expected 22)"
-          echo "Commands: $COMMANDS (expected 11)"
+          echo "Commands: $COMMANDS (expected 12)"
           echo "Skills: $SKILLS (expected 9)"
           echo "Templates: $TEMPLATES (expected 21)"
 
           # Verify counts match expected values (v9.7.1)
           [ "$AGENTS" -eq 22 ] || { echo "❌ Agent count mismatch"; exit 1; }
-          [ "$COMMANDS" -eq 11 ] || { echo "❌ Command count mismatch"; exit 1; }
+          [ "$COMMANDS" -eq 12 ] || { echo "❌ Command count mismatch"; exit 1; }
           [ "$SKILLS" -eq 9 ] || { echo "❌ Skill count mismatch"; exit 1; }
           [ "$TEMPLATES" -eq 21 ] || { echo "❌ Template count mismatch"; exit 1; }
 

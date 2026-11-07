@@ -332,7 +332,11 @@ echo "Patterns detected and linked: $patterns_detected"
 
 ### Step 5: Update Status
 
-Update `status.json` to final state based on execution mode:
+Update `status.json` to final state based on execution mode, then mark the PRD ready in ClickUp (this does nothing when ClickUp is off):
+
+```bash
+bash "$(command -v karimo-clickup || echo .claude/plugins/karimo/bin/karimo-clickup)" status {slug} prd ready-for-merge
+```
 
 #### Feature Branch Mode
 

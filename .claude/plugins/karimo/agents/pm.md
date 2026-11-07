@@ -1485,17 +1485,19 @@ run_hook pre-task
 When worker completes:
 
 1. Verify branch has commits
-2. Create PR via MCP:
+2. Get the ClickUp reference with `kc pr-ref {prd-slug} {task-id}` (see [ClickUp Sync](#clickup-sync)). It prints something like `[CU-abc123]`, or nothing when ClickUp is off.
+3. Create PR via MCP, adding the reference to the title when there is one:
    ```typescript
    mcp__github__create_pull_request({
-     title: "feat({prd-slug}): [{task-id}] {task-title}",
+     title: "feat({prd-slug}): [{task-id}] {task-title} {clickup-ref}",
      head: "worktree/{prd-slug}-{task-id}",
      base: base_branch
    })
    ```
-3. Apply labels: `karimo,karimo-{prd-slug},wave-{n},complexity-{c}`
-4. Update status.json with pr_number
-5. Run post-task hook
+4. Apply labels: `karimo,karimo-{prd-slug},wave-{n},complexity-{c}`
+5. Update status.json with pr_number
+6. Record the PR in ClickUp: `kc pr {prd-slug} {task-id} {pr_url}`
+7. Run post-task hook
 
 **PR Body Template:**
 
@@ -2382,6 +2384,29 @@ A task is stalling when `loop_count` >= 3 without passing:
 1. Mark all `running` tasks as `paused`
 2. Record `paused_at` in status.json
 3. Report: "Usage limit reached. Re-run `/karimo:run --prd {slug}` when available."
+
+---
+
+## ClickUp Sync
+
+Keep ClickUp current whenever you change `status.json`. Define this helper in each shell block that needs it:
+
+```bash
+kc() { bash "$(command -v karimo-clickup || echo .claude/plugins/karimo/bin/karimo-clickup)" "$@"; }
+```
+
+| When | Command |
+|------|---------|
+| Execution starts or resumes | `kc status {slug} prd active` |
+| Worker spawned | `kc status {slug} {task_id} running` |
+| Task PR created | `kc pr {slug} {task_id} {pr_url}` |
+| Task PR merged | `kc status {slug} {task_id} done` |
+| Task failed, crashed or blocked | `kc status {slug} {task_id} {status}`, then a comment saying why and that moving the task to To Do retries it |
+| Wave complete | `kc comment {slug} prd --file {summary_file}` |
+| Gate reached | `kc status {slug} prd paused-at-gate` |
+| Wave gate failed | `kc status {slug} prd paused-wave-gate` |
+
+These commands do nothing when ClickUp is off. They never fail because of ClickUp: calls that cannot reach it are queued and retried automatically, so never stop or retry execution over them. Never call ClickUp any other way.
 
 ---
 

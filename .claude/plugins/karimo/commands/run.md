@@ -84,6 +84,16 @@ KARIMO v8.2 introduces a 5-phase execution model with user iteration and executi
    Co-Authored-By: Claude <noreply@anthropic.com>"
    ```
 
+5. **Create ClickUp Tasks**
+
+   Mirror `tasks.yaml` into the PRD's ClickUp list and commit the mapping. This does nothing when ClickUp is off, is safe to repeat, and never stops the run:
+
+   ```bash
+   bash "$(command -v karimo-clickup || echo .claude/plugins/karimo/bin/karimo-clickup)" tasks sync {slug}
+   git add .karimo/prds/{NNN}_{slug}/clickup.json 2>/dev/null \
+     && git commit -m "chore(karimo): map {slug} tasks to ClickUp" || true
+   ```
+
 ---
 
 ## Phase 2: Auto-Review

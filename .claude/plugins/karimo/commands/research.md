@@ -103,6 +103,16 @@ When invoked with a bare feature name (no `--prd` flag), this is the **first ste
    - Performance considerations (for data-heavy, real-time features)
    - Error handling patterns (for user-facing features)
 
+4b. **Create the ClickUp Folder**
+
+   Once the feature name is known, link the PRD. This does nothing when ClickUp is off, and a ClickUp failure never stops research:
+
+   ```bash
+   bash "$(command -v karimo-clickup || echo .claude/plugins/karimo/bin/karimo-clickup)" prd init {slug} --title "{feature name}"
+   ```
+
+   If `.karimo/prds/{slug}/clickup.json` was created, include it in the first research commit.
+
 5. **Research Execution (Two-Phase)**
    - Spawn `karimo-researcher` agent:
      ```

@@ -1269,6 +1269,34 @@ Summary:
 
 ---
 
+### Check 9: ClickUp Integration
+
+**Purpose:** Confirm the ClickUp link works and nothing is stuck in an outbox.
+
+**Skip this check if `integrations.clickup.enabled` is not `true`.**
+
+```bash
+kc="$(command -v karimo-clickup || echo .claude/plugins/karimo/bin/karimo-clickup)"
+bash "$kc" check
+
+# Queued calls waiting for ClickUp
+for outbox in .karimo/prds/*/clickup-outbox.jsonl; do
+  [ -f "$outbox" ] && echo "$outbox: $(wc -l < "$outbox") queued calls"
+done
+```
+
+| Result | Icon | Recommendation |
+|--------|------|----------------|
+| `FAIL token` | ❌ | Set `CLICKUP_API_TOKEN` or create `~/.karimo/clickup.env` |
+| `FAIL space` | ❌ | Run `/karimo:configure --clickup` |
+| `FAIL statuses` | ❌ | Run `/karimo:configure --clickup` to add the missing statuses |
+| `WARN member` | ⚠️ | Use the KARIMO member's token so its actions are not attributed to a person |
+| Queued calls | ⚠️ | Run `/karimo:clickup sync` |
+
+If a PRD has merged task PRs, also confirm that one appears on its ClickUp task. If none does, tell the user to link this repository to the same Space in ClickUp's GitHub integration settings.
+
+---
+
 ## Error States
 
 ### Not a KARIMO Project

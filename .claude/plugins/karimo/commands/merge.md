@@ -786,6 +786,9 @@ fi
 timestamp=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
 # ... update status.json ...
 
+# Close the PRD in ClickUp (does nothing when ClickUp is off)
+bash "$(command -v karimo-clickup || echo .claude/plugins/karimo/bin/karimo-clickup)" status "$prd_slug" prd merged
+
 echo "Running post-merge cleanup (discovery-based)..."
 cleanup_errors=0
 

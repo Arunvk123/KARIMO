@@ -408,6 +408,18 @@ if [ "$review_found" = false ]; then
 fi
 ```
 
+#### ClickUp Updates
+
+Report review progress to ClickUp as you go. These commands do nothing when ClickUp is off and never fail because of it:
+
+```bash
+kc() { bash "$(command -v karimo-clickup || echo .claude/plugins/karimo/bin/karimo-clickup)" "$@"; }
+kc status {slug} {task_id} needs-revision       # Revision requested
+kc status {slug} {task_id} needs-human-review   # Max attempts reached
+kc status {slug} {task_id} awaiting-human       # Waiting for a manual review
+kc comment {slug} {task_id} --file {summary}    # Review result: score or findings, attempt n of max
+```
+
 #### Code Review Flow
 
 Wait for Code Review check run to complete:
