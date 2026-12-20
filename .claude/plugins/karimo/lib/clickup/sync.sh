@@ -378,7 +378,12 @@ set_status() {
     [ "$live" = "$(echo "$desired" | tr '[:upper:]' '[:lower:]')" ] && return 0
     J -n --arg s "$desired" '{status: $s}' | api PUT "/task/$task_id" > /dev/null || return $?
     # Completion comes from the merged PR, so an early manual close is undone (D-18)
-    if [ "$key" != "complete" ] && { [ "$type" = "done" ] || [ "$type" = "closed" ]; }; then
+    # Blocked can be a done-type status in ClickUp, so it never counts as completion
+    local blocked_name complete_name
+    blocked_name=$(status_name blocked | tr '[:upper:]' '[:lower:]')
+    complete_name=$(status_name complete | tr '[:upper:]' '[:lower:]')
+    if [ "$key" != "complete" ] && [ "$live" != "$blocked_name" ] \
+        && { [ "$live" = "$complete_name" ] || [ "$type" = "closed" ]; }; then
         J -n --arg s "$desired" '{comment_text: ("Completion is tracked by KARIMO from the merged PR. Status restored to " + $s + "."), notify_all: false}' \
             | api POST "/task/$task_id/comment" > /dev/null || return $?
     fi

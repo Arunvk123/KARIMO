@@ -251,6 +251,10 @@ reset_log
 "$CLI" status demo 1a running
 check "early Complete is restored" "1" "$(log_count 'PUT /task/')"
 check "restore explains itself" "1" "$(grep -c 'Status restored' "$FAKE/state/bodies" | tr -d ' ')"
+echo '{"status":{"status":"blocked","type":"done"}}' > "$FAKE/state/task"
+reset_log
+"$CLI" status demo 1a running
+check "leaving a done-type Blocked is not an early Complete" "0" "$(grep -c 'Status restored' "$FAKE/state/bodies" | tr -d ' ')"
 rm "$FAKE/state/task"
 
 reset_log
