@@ -581,6 +581,50 @@ check "claim skips a task that moved on" "10" "$?"
 check "a skipped claim writes nothing" "0" "$(log_count 'PUT\|POST')"
 rm -f "$FAKE/state/task" "$FAKE/state/pickup"
 
+# --- Phase 3: classify -----------------------------------------------------------
+
+CL="$PROJECT/.karimo/prds/cls"
+mkdir -p "$CL"
+cat > "$CL/clickup.json" <<'CJ'
+{"version":1,"prd_slug":"cls","prd_task_id":"P1","tasks":{"1a":{"clickup_task_id":"K1a"},"2a":{"clickup_task_id":"K2a"}}}
+CJ
+classify() { "$CLI" classify "$1" | jq -r "$2" | tr -d '\r'; }
+
+check "an unknown task is an intake" "intake" "$(classify NOPE .kind)"
+check "intake gets its own lock key" "intake-NOPE" "$(classify NOPE .lock_key)"
+check "intake command names the task" "/karimo:clickup intake NOPE" "$(classify NOPE .command)"
+
+check "a PRD with no PRD file resumes planning from research" "/karimo:plan --prd cls" "$(classify P1 .command)"
+check "the control task is a resume" "resume" "$(classify P1 .kind)"
+check "a PRD is locked by its slug" "cls" "$(classify P1 .lock_key)"
+echo "# Cls" > "$CL/PRD_cls.md"
+check "a draft PRD resumes its interview" "/karimo:plan --resume cls" "$(classify P1 .command)"
+echo "tasks: []" > "$CL/tasks.yaml"
+check "a PRD with tasks resumes the run" "/karimo:run --prd cls --resume" "$(classify P1 .command)"
+check "a task with nothing waiting is a retry" "retry" "$(classify K1a .kind)"
+check "a retry names its task" "1a" "$(classify K1a .target)"
+
+echo '{"status":"ready-for-merge"}' > "$CL/status.json"
+check "a finished run goes to merge" "/karimo:merge --prd cls" "$(classify P1 .command)"
+echo '{"status":"active"}' > "$CL/status.json"
+check "an active PRD resumes the run" "/karimo:run --prd cls --resume" "$(classify P1 .command)"
+echo '{"status":"complete"}' > "$CL/status.json"
+check "a complete PRD is skipped" "skip" "$(classify P1 .kind)"
+check "a skip says why" "PRD cls is already complete" "$(classify K1a .reason)"
+echo '{"status":"active"}' > "$CL/status.json"
+
+cat > "$CL/clarifications.json" <<'CJ'
+{"version":1,"items":[
+ {"id":"Q-1a-001","scope":"task","task_id":"1a","status":"open"},
+ {"id":"Q-2a-001","scope":"task","task_id":"2a","status":"applied"},
+ {"id":"Q-prd-001","scope":"prd","task_id":null,"status":"answered"}]}
+CJ
+check "an open question makes the task an answer" "answer" "$(classify K1a .kind)"
+check "an applied question does not" "retry" "$(classify K2a .kind)"
+check "an unapplied answer on the PRD is an answer" "answer" "$(classify P1 .kind)"
+check "an answer resumes the run" "/karimo:run --prd cls --resume" "$(classify K1a .command)"
+rm -rf "$CL"
+
 # Summary
 echo ""
 echo "=== Test Summary ==="

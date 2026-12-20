@@ -62,6 +62,7 @@ Inbound work (used by the worker and by intake):
                                        Take the lock for a PRD or intake-<task_id> (exit 10 = held)
   lock release <key> [--session ID]    Release a lock
   lock status <key>                    Show a lock: held, stale or free
+  classify <task_id>                   Decide what a picked-up task is: answer, retry, resume, intake or skip (JSON)
 EOF
 }
 
@@ -121,6 +122,7 @@ case "$command" in
     pickup) cmd_pickup "$@" ;;
     claim) cmd_claim "$@" ;;
     lock) cmd_lock "$@" ;;
+    classify) cmd_classify "$@" ;;
     help|--help|-h|"") usage ;;
     *) usage; exit 1 ;;
 esac

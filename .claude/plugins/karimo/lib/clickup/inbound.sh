@@ -171,3 +171,77 @@ cmd_claim() {
         || warn "claimed $task_id but the claim comment failed: $(api_error)"
     return 0
 }
+
+# ---- Classify -------------------------------------------------------------------
+
+# Which stage a PRD is in, from the files it has
+prd_stage() {
+    local dir status
+    dir="$(prd_dir "$1")"
+    if [ -f "$dir/status.json" ]; then
+        status=$(J -r '.status // ""' "$dir/status.json" 2>/dev/null)
+        case "$status" in
+            ready-for-merge|merging) echo merge ;;
+            complete|merged) echo done ;;
+            *) echo run ;;
+        esac
+    elif [ -f "$dir/tasks.yaml" ]; then
+        echo run
+    else
+        echo plan
+    fi
+}
+
+# classify TASK_ID: decide what a picked-up task means (SPEC section 9.2).
+# Prints JSON {kind, slug, target, stage, command, lock_key, reason}.
+#   answer  an existing PRD has an open or unapplied question on this task
+#   retry   a task of an existing PRD came back to To Do (for example from Blocked)
+#   resume  the PRD control task: continue the PRD at its current stage
+#   intake  an unknown, human-created task
+#   skip    nothing to do (the PRD is already complete)
+cmd_classify() {
+    local task_id="${1:-}" file slug target="" stage kind command key reason="" waiting
+    [ -n "$task_id" ] || die "classify: usage: classify <clickup_task_id>"
+    for file in "$ROOT"/.karimo/prds/*/clickup.json; do
+        [ -f "$file" ] || continue
+        target=$(J -r --arg id "$task_id" '
+            if .prd_task_id == $id then "prd"
+            else ((.tasks // {}) | to_entries | map(select(.value.clickup_task_id == $id)) | .[0].key // empty) end' "$file" 2>/dev/null)
+        if [ -n "$target" ]; then
+            slug=$(J -r '.prd_slug' "$file")
+            break
+        fi
+    done
+
+    if [ -z "$target" ]; then
+        J -nc --arg id "$task_id" '{kind: "intake", slug: null, target: null, stage: "intake",
+            command: ("/karimo:clickup intake " + $id), lock_key: ("intake-" + $id), reason: ""}'
+        return 0
+    fi
+
+    stage=$(prd_stage "$slug")
+    waiting=0
+    if [ -f "$(clar_file "$slug")" ]; then
+        waiting=$(J -r --arg t "$target" \
+            '[.items[] | select((.task_id // "prd") == $t and (.status == "open" or .status == "answered"))] | length' \
+            "$(clar_file "$slug")")
+    fi
+    if [ "$stage" = "done" ]; then
+        kind=skip; reason="PRD $slug is already complete"; command=""
+    else
+        if [ "$waiting" -gt 0 ]; then kind=answer
+        elif [ "$target" = "prd" ]; then kind=resume
+        else kind=retry; fi
+        case "$stage" in
+            plan)
+                if [ -n "$(prd_file "$slug")" ]; then command="/karimo:plan --resume $slug"
+                else command="/karimo:plan --prd $slug"; fi
+                ;;
+            merge) command="/karimo:merge --prd $slug" ;;
+            *) command="/karimo:run --prd $slug --resume" ;;
+        esac
+    fi
+    J -nc --arg kind "$kind" --arg slug "$slug" --arg target "$target" --arg stage "$stage" \
+        --arg command "$command" --arg reason "$reason" \
+        '{kind: $kind, slug: $slug, target: $target, stage: $stage, command: $command, lock_key: $slug, reason: $reason}'
+}
