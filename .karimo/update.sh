@@ -240,6 +240,16 @@ cleanup_deprecated() {
             echo "    Adding .worktrees/ to .gitignore..." >&2
             echo ".worktrees/" >> "$target_dir/.gitignore"
         fi
+        if ! grep -q "clickup-outbox.jsonl" "$target_dir/.gitignore"; then
+            echo "    Adding ClickUp runtime files to .gitignore..." >&2
+            {
+                echo ""
+                echo "# KARIMO ClickUp (local runtime state)"
+                echo ".karimo/local-state.json"
+                echo ".karimo/locks/"
+                echo ".karimo/prds/*/clickup-outbox.jsonl"
+            } >> "$target_dir/.gitignore"
+        fi
     fi
 
     if [ $removed -gt 0 ]; then

@@ -642,6 +642,17 @@ else
     echo ".worktrees/" >> "$GITIGNORE"
 fi
 
+# ClickUp runtime files stay local
+if ! grep -q "clickup-outbox.jsonl" "$GITIGNORE"; then
+    {
+        echo ""
+        echo "# KARIMO ClickUp (local runtime state)"
+        echo ".karimo/local-state.json"
+        echo ".karimo/locks/"
+        echo ".karimo/prds/*/clickup-outbox.jsonl"
+    } >> "$GITIGNORE"
+fi
+
 # Get counts from manifest for summary
 MANIFEST_AGENTS=$(manifest_count "agents")
 MANIFEST_COMMANDS=$(manifest_count "commands")
