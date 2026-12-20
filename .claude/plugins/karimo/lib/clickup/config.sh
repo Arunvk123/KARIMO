@@ -141,9 +141,19 @@ status_name() {
 # the reviewer agent: scalars, | blocks, inline lists and "- item" lists.
 tasks_jsonl() {
     tr -d '\r' < "$1" | awk '
-        function esc(s) {
-            gsub(/\\/, "\\\\\\\\", s); gsub(/"/, "\\\"", s); gsub(/\t/, "\\t", s); gsub(/\n/, "\\n", s)
-            return s
+        # Character loop: gsub replacement strings treat backslashes differently
+        # in gawk, mawk and BSD awk
+        function esc(s,   out, i, c) {
+            out = ""
+            for (i = 1; i <= length(s); i++) {
+                c = substr(s, i, 1)
+                if (c == "\\") out = out "\\\\"
+                else if (c == "\"") out = out "\\\""
+                else if (c == "\t") out = out "\\t"
+                else if (c == "\n") out = out "\\n"
+                else out = out c
+            }
+            return out
         }
         function unquote(s) {
             sub(/^[ \t]+/, "", s); sub(/[ \t]+$/, "", s)
