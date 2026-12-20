@@ -225,6 +225,7 @@
     "plugins/karimo/lib/clickup/api.sh",
     "plugins/karimo/lib/clickup/ask.sh",
     "plugins/karimo/lib/clickup/config.sh",
+    "plugins/karimo/lib/clickup/inbound.sh",
     "plugins/karimo/lib/clickup/sync.sh"
   ],
   "providers": [

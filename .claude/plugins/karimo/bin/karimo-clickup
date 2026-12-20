@@ -17,6 +17,8 @@ source "$LIB/api.sh"
 source "$LIB/sync.sh"
 # shellcheck source=/dev/null
 source "$LIB/ask.sh"
+# shellcheck source=/dev/null
+source "$LIB/inbound.sh"
 
 usage() {
     cat <<'EOF'
@@ -52,6 +54,14 @@ Modes and questions:
   clarify applied <slug> <id>          Mark an answer as used
   members find <name|email>            Find a workspace member's user id
   owner set <slug> <user_id>           Set who is mentioned on a PRD's questions
+
+Inbound work (used by the worker and by intake):
+  pickup [--space <id>]                To Do tasks assigned to KARIMO, oldest first (JSON)
+  claim <task_id> [--session <id>]     Take a task: In Progress + claim comment (exit 10 = not claimable)
+  lock acquire <key> [--pid N] [--session ID] [--mode M]
+                                       Take the lock for a PRD or intake-<task_id> (exit 10 = held)
+  lock release <key> [--session ID]    Release a lock
+  lock status <key>                    Show a lock: held, stale or free
 EOF
 }
 
@@ -108,6 +118,9 @@ case "$command" in
         shift
         cmd_owner_set "$@"
         ;;
+    pickup) cmd_pickup "$@" ;;
+    claim) cmd_claim "$@" ;;
+    lock) cmd_lock "$@" ;;
     help|--help|-h|"") usage ;;
     *) usage; exit 1 ;;
 esac

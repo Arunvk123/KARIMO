@@ -92,6 +92,7 @@ case "$method $path" in
     "GET /comment/"*"/reply"*) r=$(cat "$FAKE_STATE/replies" 2>/dev/null || echo '{"comments":[]}') ;;
     "POST /task/"*"/comment") r="{\"id\":\"C$(next_id)\"}" ;;
     "POST /comment/"*"/reply") r="{\"id\":\"R$(next_id)\"}" ;;
+    "GET /team/"*"/task"*) r=$(cat "$FAKE_STATE/pickup" 2>/dev/null || echo '{"tasks":[]}') ;;
     "GET /team") r='{"teams":[{"id":"W1","members":[{"user":{"id":55,"username":"Dana Lee","email":"dana@example.com"}},{"user":{"id":77,"username":"karimo","email":"k@example.com"}}]}]}' ;;
     "GET /task/"*) r=$(cat "$FAKE_STATE/task" 2>/dev/null || echo '{"status":{"status":"to do","type":"open"}}') ;;
     "GET /space/S1") r=$(cat "$FAKE_STATE/space") ;;
@@ -502,6 +503,83 @@ check "members find matches by name" "1" "$("$CLI" members find "DANA" | jq 'len
 check "owner set updates the mapping" "77" "$(jq -r .owner_user_id "$LINK" | tr -d '\r')"
 "$CLI" owner set demo abc > /dev/null 2>&1
 check "owner set needs a numeric id" "1" "$?"
+
+# --- Phase 3: locks --------------------------------------------------------------
+
+LOCKS="$PROJECT/.karimo/locks"
+rm -rf "$LOCKS"
+export KARIMO_LOCK_TTL_MINUTES=240
+"$CLI" lock acquire demo --session s1 --mode remote
+check "lock is acquired when free" "0" "$?"
+check "lock records its owner" "s1" "$(jq -r .session "$LOCKS/demo.lock" | tr -d '\r')"
+"$CLI" lock acquire demo --session s2 2> /dev/null
+check "a held lock is refused" "10" "$?"
+check "the refused caller does not overwrite the owner" "s1" "$(jq -r .session "$LOCKS/demo.lock" | tr -d '\r')"
+check "status reports held" "held" "$("$CLI" lock status demo | jq -r .state | tr -d '\r')"
+"$CLI" lock release demo --session s2 2> /dev/null
+check "another session cannot release the lock" "10" "$?"
+"$CLI" lock release demo --session s1
+check "the owner releases the lock" "no" "$([ -f "$LOCKS/demo.lock" ] && echo yes || echo no)"
+check "status reports free" "free" "$("$CLI" lock status demo | jq -r .state | tr -d '\r')"
+"$CLI" lock acquire "../evil" > /dev/null 2>&1
+check "unsafe lock keys are refused" "1" "$?"
+
+# staleness: old enough AND the owner is gone
+export KARIMO_LOCK_TTL_MINUTES=0
+"$CLI" lock acquire demo --pid 999999 --session dead
+check "a dead owner's lock goes stale after the TTL" "stale" "$("$CLI" lock status demo | jq -r .state | tr -d '\r')"
+"$CLI" lock acquire demo --session s3 2> /dev/null
+check "a stale lock is taken over" "s3" "$(jq -r .session "$LOCKS/demo.lock" | tr -d '\r')"
+"$CLI" lock release demo
+"$CLI" lock acquire demo --pid $$ --session alive
+check "a live owner keeps the lock past the TTL" "held" "$("$CLI" lock status demo | jq -r .state | tr -d '\r')"
+"$CLI" lock release demo
+"$CLI" lock acquire demo --pid $$ --session other-host
+jq '.host = "another-machine"' "$LOCKS/demo.lock" | tr -d '\r' > "$LOCKS/demo.tmp" && mv "$LOCKS/demo.tmp" "$LOCKS/demo.lock"
+check "a lock from another host goes stale on age alone" "stale" "$("$CLI" lock status demo | jq -r .state | tr -d '\r')"
+"$CLI" lock release demo
+export KARIMO_LOCK_TTL_MINUTES=240
+"$CLI" lock acquire demo --session young --pid 0
+check "a young lock with no pid stays held" "held" "$("$CLI" lock status demo | jq -r .state | tr -d '\r')"
+"$CLI" lock release demo
+
+# --- Phase 3: pickup -------------------------------------------------------------
+
+cat > "$FAKE/state/pickup" <<'PEOF'
+{"tasks":[
+ {"id":"T2","name":"Newer task","text_content":"Do the thing","status":{"status":"to do"},"creator":{"id":55},"list":{"id":"L9"},"folder":{"id":"F9"},"url":"https://app.clickup.com/t/T2","date_created":"1700000002000"},
+ {"id":"T1","name":"Older task","status":{"status":"to do"},"creator":{"id":56},"list":{"id":"L9"},"folder":{"id":"F9"},"url":"https://app.clickup.com/t/T1","date_created":"1700000001000"}
+]}
+PEOF
+reset_log
+OUT=$("$CLI" pickup)
+check "pickup lists oldest first" "T1,T2" "$(echo "$OUT" | jq -r 'map(.id) | join(",")' | tr -d '\r')"
+check "pickup keeps the creator" "56" "$(echo "$OUT" | jq -r '.[0].creator_id' | tr -d '\r')"
+check "pickup keeps the description" "Do the thing" "$(echo "$OUT" | jq -r '.[1].description' | tr -d '\r')"
+check "pickup asks for To Do only" "1" "$(log_count 'statuses%5B%5D=to%20do')"
+check "pickup asks for the KARIMO member only" "1" "$(log_count 'assignees%5B%5D=77')"
+check "pickup is limited to the linked Space" "1" "$(log_count 'space_ids%5B%5D=S1')"
+check "pickup makes one list call" "1" "$(log_count 'GET /team/W1/task')"
+sed -i 's/enabled: true/enabled: false/' "$PROJECT/.karimo/config.yaml"
+reset_log
+check "pickup is empty when the integration is off" "[]" "$("$CLI" pickup)"
+check "pickup makes no call when off" "0" "$(wc -l < "$FAKE/state/log" | tr -d ' ')"
+sed -i 's/enabled: false/enabled: true/' "$PROJECT/.karimo/config.yaml"
+
+# --- Phase 3: claim --------------------------------------------------------------
+
+echo '{"status":{"status":"to do","type":"open"}}' > "$FAKE/state/task"
+reset_log
+"$CLI" claim T1 --session sess-9
+check "claim succeeds on a To Do task" "0" "$?"
+check "claim sets In Progress" "1" "$(grep -c '"status": *"in progress"' "$FAKE/state/bodies" | tr -d ' ')"
+check "claim leaves a comment with the session" "1" "$(grep -c 'Picked up by KARIMO.*sess-9' "$FAKE/state/bodies" | tr -d ' ')"
+echo '{"status":{"status":"In Progress","type":"custom"}}' > "$FAKE/state/task"
+reset_log
+"$CLI" claim T1 2> /dev/null
+check "claim skips a task that moved on" "10" "$?"
+check "a skipped claim writes nothing" "0" "$(log_count 'PUT\|POST')"
+rm -f "$FAKE/state/task" "$FAKE/state/pickup"
 
 # Summary
 echo ""
