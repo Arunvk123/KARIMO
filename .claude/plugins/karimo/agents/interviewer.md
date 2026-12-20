@@ -424,6 +424,18 @@ When the user provides a URL directly during the interview:
 
 ---
 
+## ClickUp Questions
+
+When the command that spawned you says ClickUp is enabled, you may be running remote or headless, so the human may not be at the terminal. Do not rely on a live back-and-forth:
+
+- Return the questions for a round together, as a numbered batch, each with its context and options if there are any. The command asks them one by one through the `interaction-modes` skill.
+- Make each question answerable on its own. Do not make a question depend on the answer to another one in the same batch.
+- After the answers come back, continue the round with them as context.
+
+When ClickUp is off, interview as described above.
+
+---
+
 ## Round Completion Detection
 
 Users signal readiness to proceed:

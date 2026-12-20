@@ -239,6 +239,7 @@ Each PRD folder contains a `status.json` file that tracks execution state. This 
 | `waves` | object | Map of wave number → wave state |
 | `tasks` | object | Map of task ID → task state |
 | `gate_reached` | object | Current gate info when status is `paused-at-gate` (v8.3+) |
+| `awaiting` | object | When status is `paused-awaiting-response`: `{"clarification_ids": ["Q-2a-001"], "since": "<ISO timestamp>"}`. Cleared on resume. Questions live in `clarifications.json` |
 | `gates_passed` | array | List of wave numbers where gates were completed (v8.3+) |
 | `gate_history` | array | Detailed gate outcomes with condition evaluations (v9.7+) |
 | `recalibrations` | array | Mid-PRD orchestration changes (v9.5+) |
@@ -390,6 +391,7 @@ Each PRD folder contains a `status.json` file that tracks execution state. This 
 | `paused` | Execution paused (manual or usage limit) |
 | `paused-wave-gate` | Wave gate failed, waiting for prior wave PRs to merge (v8.2+) |
 | `paused-at-gate` | Human gate reached, waiting for user review and resume (v8.3+) |
+| `paused-awaiting-response` | A question to a human is unanswered and no other work can run; see `awaiting` (ClickUp integration) |
 | `ready-for-merge` | All tasks merged to feature branch, awaiting /karimo:merge (v5.0, feature-branch mode only) |
 | `merging` | /karimo:merge in progress (v5.0, feature-branch mode only) |
 | `complete` | All tasks merged, finalization done |

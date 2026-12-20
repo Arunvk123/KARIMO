@@ -2405,6 +2405,17 @@ kc() { bash "$(command -v karimo-clickup || echo .claude/plugins/karimo/bin/kari
 | Wave complete | `kc comment {slug} prd --file {summary_file}` |
 | Gate reached | `kc status {slug} prd paused-at-gate` |
 | Wave gate failed | `kc status {slug} prd paused-wave-gate` |
+| Waiting on a human answer, nothing else to run | `kc status {slug} prd paused-awaiting-response` |
+
+### Questions for a Human
+
+You never ask a human directly. When you need a decision (an ambiguous brief, a design choice, a gate, a task that needs human review), write the question and return it to `/karimo:run`, which asks it by the `interaction-modes` skill:
+
+1. Write the question JSON (`question`, `context`, `options`, `blocking`, `stage`, `asked_by: "karimo-pm"`) to a file and record it: `kc ask {slug} {task_id|prd} --file {file} --mode {mode}`. It prints the id (`Q-2a-001`) and sets the task to `Awaiting Response`.
+2. Mark the task `awaiting-human` in `status.json` and add the id to its `clarification_ids`. Do not start work that depends on the answer.
+3. Keep running tasks that do not depend on it. If `blocking` is `wave` or `prd`, finish what is already running, then stop.
+4. When nothing is left to run, set the PRD status to `paused-awaiting-response` with `awaiting: {clarification_ids, since}`, run `kc status {slug} prd paused-awaiting-response`, commit `clarifications.json`, and return control to `/karimo:run`.
+5. After an answer arrives (`kc clarify list {slug} --status answered`), put it into the task's brief or context, run `kc clarify applied {slug} {id}`, and continue. The task goes back to `In Progress` when `kc answer` records the answer.
 
 These commands do nothing when ClickUp is off. They never fail because of ClickUp: calls that cannot reach it are queued and retried automatically, so never stop or retry execution over them. Never call ClickUp any other way.
 

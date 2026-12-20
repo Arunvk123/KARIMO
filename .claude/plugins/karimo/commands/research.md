@@ -316,6 +316,7 @@ parameters:
 | `--refine` | Process annotations and refine research |
 | `--internal-only` | Skip external research (codebase only) |
 | `--external-only` | Skip internal research (web/docs only) |
+| `--mode {companion\|remote\|direct}` | ClickUp interaction mode for this session (remembered). See the `interaction-modes` skill |
 
 ---
 

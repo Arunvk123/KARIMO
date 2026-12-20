@@ -185,6 +185,7 @@
     "plugins/karimo/skills/doc-standards.md",
     "plugins/karimo/skills/external-research.md",
     "plugins/karimo/skills/firecrawl-web-tools.md",
+    "plugins/karimo/skills/interaction-modes.md",
     "plugins/karimo/skills/orchestration-inference.md",
     "plugins/karimo/skills/research-methods.md",
     "plugins/karimo/skills/testing-standards.md"
@@ -222,6 +223,7 @@
   "plugin_files": [
     "plugins/karimo/bin/karimo-clickup",
     "plugins/karimo/lib/clickup/api.sh",
+    "plugins/karimo/lib/clickup/ask.sh",
     "plugins/karimo/lib/clickup/config.sh",
     "plugins/karimo/lib/clickup/sync.sh"
   ],

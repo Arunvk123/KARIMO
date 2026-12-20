@@ -7,7 +7,12 @@ Start a structured interview to create a Product Requirements Document (PRD) tha
 - `(no arguments)`: Interactive mode — guided flow to start new or resume existing PRD
 - `--prd {slug}`: Use existing research folder from `/karimo:research`
 - `--skip-research`: Allow planning without prior research (not recommended)
-- `--resume {slug}`: Resume a draft PRD
+- `--resume {slug}`: Resume a draft PRD. With ClickUp linked, first run `karimo-clickup clarify collect {slug}` and apply any answers that arrived while the session was closed
+- `--mode {companion|remote|direct}`: ClickUp interaction mode for this session (remembered)
+
+### ClickUp Questions
+
+When `integrations.clickup.enabled` is `true`, print the mode banner (`karimo-clickup mode banner [--mode ...] --prd {slug}`) at the start. Interview questions that need the PRD owner's decision go through the ask protocol in the `interaction-modes` skill, with the target `prd` and `"stage": "plan"`, instead of a direct prompt. Spawn the interviewer so it returns questions in batches (see the interviewer agent); ask each one with `karimo-clickup ask`.
 
 ---
 

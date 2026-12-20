@@ -5,7 +5,7 @@ Execute an approved PRD using feature branch workflow (v7.0). This command gener
 ## Usage
 
 ```bash
-/karimo:run --prd {slug} [--dry-run] [--skip-review] [--review-only] [--brief-only] [--resume] [--task {id}] [--recalibrate]
+/karimo:run --prd {slug} [--dry-run] [--skip-review] [--review-only] [--brief-only] [--resume] [--task {id}] [--recalibrate] [--mode {companion|remote|direct}]
 ```
 
 ## Arguments
@@ -17,7 +17,8 @@ Execute an approved PRD using feature branch workflow (v7.0). This command gener
 - `--no-gates` (optional): Override gate requirement for large PRDs (v8.3)
 - `--review-only` (optional): Generate briefs and review, stop without executing
 - `--brief-only` (optional): Generate briefs only, stop before review
-- `--resume` (optional): Resume execution after pausing
+- `--resume` (optional): Resume execution after pausing. With ClickUp linked, also picks up answers to open questions (see Interaction Modes below)
+- `--mode {companion|remote|direct}` (optional): ClickUp interaction mode for this session (remembered; headless sessions are always `remote`)
 - `--task {id}` (optional): Execute only a specific task by ID
 - `--recalibrate` (optional): Re-run orchestration inference mid-execution (v9.5)
 
@@ -56,6 +57,29 @@ KARIMO v8.2 introduces a 5-phase execution model with user iteration and executi
 │    Execute tasks in waves → Create PRs → Validate           │
 └─────────────────────────────────────────────────────────────┘
 ```
+
+---
+
+## Interaction Modes (ClickUp)
+
+When `integrations.clickup.enabled` is `true`, start every run by resolving the mode and printing the banner:
+
+```bash
+kc() { bash "$(command -v karimo-clickup || echo .claude/plugins/karimo/bin/karimo-clickup)" "$@"; }
+kc mode banner --prd {slug} [--mode ...]
+MODE=$(kc mode resolve --prd {slug} [--mode ...])
+```
+
+Pass `--mode "$MODE"` to every `kc ask`. Follow the `interaction-modes` skill for all human questions: Phase 3 iteration questions, Phase 3.5 configuration questions, gate decisions, and questions the PM or reviewers raise during execution. The PM writes questions to a file and returns; this command asks them.
+
+**On `--resume`:**
+
+1. `kc clarify collect {slug}` records answers that people gave in ClickUp while no session was running.
+2. `kc clarify list {slug} --status answered` lists answers that have not been applied. Inject each into the brief or task context it belongs to (the question's `task_id`), then `kc clarify applied {slug} {id}`.
+3. If any question is still `open`, say where it is waiting and stop. Do not start work that depends on it.
+4. Otherwise set the PRD status back to `active` and continue from the first unfinished wave. Tasks that were not waiting on a question are never held back.
+
+When ClickUp is off, none of this applies and `--resume` behaves as before.
 
 ---
 
