@@ -157,13 +157,14 @@ cmd_ask() {
 question_text() {
     local slug="$1" id="$2"
     J -r --arg id "$id" --arg todo "$(status_name todo)" '
+        def title: split(" ") | map((.[:1] | ascii_upcase) + .[1:]) | join(" ");
         .items[] | select(.id == $id) |
         "❓ KARIMO needs your input — \(.id)\n\n"
         + (if .context != "" then "Context: \(.context)\n\n" else "" end)
         + "Question: \(.question)"
         + (if (.options | length) > 0
            then "\n" + (.options | to_entries | map("  \(.key + 1)) \(.value)") | join("\n")) else "" end)
-        + "\n\n➡️ Reply in this thread, then move this task to **\($todo)**.\n— KARIMO · q:\(.id)"' \
+        + "\n\n➡️ Reply in this thread, then move this task to **\($todo | title)**.\n— KARIMO · q:\(.id)"' \
         "$(clar_file "$slug")"
 }
 
