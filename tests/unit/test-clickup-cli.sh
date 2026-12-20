@@ -619,6 +619,13 @@ cat > "$CL/clarifications.json" <<'CJ'
  {"id":"Q-2a-001","scope":"task","task_id":"2a","status":"applied"},
  {"id":"Q-prd-001","scope":"prd","task_id":null,"status":"answered"}]}
 CJ
+printf '    intake:\n      enabled: false\n' >> "$PROJECT/.karimo/config.yaml"
+check "intake can be turned off" "skip" "$(classify NOPE .kind)"
+check "a turned-off intake says why" "1" "$(classify NOPE .reason | grep -c 'turned off')"
+check "turning intake off does not affect known PRDs" "answer" "$(classify K1a .kind)"
+sed -i '/^    intake:$/,/enabled: false/d' "$PROJECT/.karimo/config.yaml"
+check "intake is on by default" "intake" "$(classify NOPE .kind)"
+
 check "an open question makes the task an answer" "answer" "$(classify K1a .kind)"
 check "an applied question does not" "retry" "$(classify K2a .kind)"
 check "an unapplied answer on the PRD is an answer" "answer" "$(classify P1 .kind)"

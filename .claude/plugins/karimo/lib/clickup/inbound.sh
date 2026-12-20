@@ -214,6 +214,11 @@ cmd_classify() {
     done
 
     if [ -z "$target" ]; then
+        if [ "$(cfg intake.enabled true)" != "true" ]; then
+            J -nc '{kind: "skip", slug: null, target: null, stage: "intake", command: "", lock_key: "",
+                reason: "intake from ClickUp is turned off (integrations.clickup.intake.enabled)"}'
+            return 0
+        fi
         J -nc --arg id "$task_id" '{kind: "intake", slug: null, target: null, stage: "intake",
             command: ("/karimo:clickup intake " + $id), lock_key: ("intake-" + $id), reason: ""}'
         return 0

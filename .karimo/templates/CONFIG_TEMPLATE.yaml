@@ -209,6 +209,12 @@ integrations:
     mentions:
       fallback_user_id: ""      # Used when no owner resolves
 
+    # Tasks that people create and assign to KARIMO (worker/README.md)
+    intake:
+      enabled: true
+      small_task_max_complexity: 4   # At or below this: one-task PRD, no interview
+      allowed_creators: []           # ClickUp user ids; empty = any workspace member
+
     sync:
       progress_comments: milestones  # all | milestones | none
       link_prs: true                 # Add [CU-{id}] to PR titles

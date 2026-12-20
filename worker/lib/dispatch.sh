@@ -214,7 +214,7 @@ dispatch_repo() {
 
         if [ "$kind" = "skip" ]; then
             message=$(printf '%s' "$class" | jq -r .reason)
-            fail_task "$repo" "$id" "KARIMO has nothing to do here: $message. Create a new task for new work."
+            fail_task "$repo" "$id" "KARIMO did not start this task: $message."
             continue
         fi
         case "$launched" in *" $key "*) continue ;; esac
