@@ -2,7 +2,7 @@
 
 Track KARIMO work in ClickUp. Each repository links to one Space, each PRD becomes a Folder, and each task and its status are kept up to date as KARIMO runs.
 
-**Status:** outbound sync (KARIMO → ClickUp). Asking questions through ClickUp and starting KARIMO from ClickUp are planned; see [the spec](../../specs/clickup-integration/SPEC.md).
+**Status:** outbound sync (KARIMO → ClickUp) and questions answered in ClickUp or the terminal. Starting KARIMO from ClickUp is planned; see [the spec](../../specs/clickup-integration/SPEC.md).
 
 ---
 
@@ -43,6 +43,28 @@ Do not rename the `[1a]` prefix on a task. If someone moves a task to Complete b
 
 ---
 
+## Questions and Interaction Modes
+
+When KARIMO needs a decision, it asks. With ClickUp linked, the question is posted on the task (or the PRD task for PRD-wide questions) as a comment that mentions the PRD owner, and the task moves to **Awaiting Response**. The question and its answer are also saved in `.karimo/prds/{slug}/clarifications.json`.
+
+| Mode | You are | Questions are asked | Answered in |
+|------|---------|---------------------|-------------|
+| `companion` | At the terminal | In the terminal, and mirrored to ClickUp | The terminal |
+| `remote` | Away | In ClickUp and in the terminal | Whichever you answer first |
+| `direct` | At the terminal, ClickUp off for this session | In the terminal only | The terminal |
+
+Pick one with `--mode` on `/karimo:research`, `plan`, `run` or `merge`, or with `/karimo:clickup mode remote`. KARIMO remembers the last mode (in `.karimo/local-state.json`, which is not committed) and prints it at the start of each session. Headless sessions are always `remote`. If the integration is off, the mode is always `direct`.
+
+**Answering in ClickUp:** reply in the comment thread, then move the task to **To Do**. KARIMO picks up the reply, moves the task to In Progress and carries on. A reply to a bare number picks that option.
+
+**If you do not answer:** a remote session waits 10 minutes, then saves its state and stops. Other tasks that do not depend on the answer keep running first. Reply and move the task to To Do, then run `/karimo:run --prd {slug} --resume` to continue. `/karimo:clickup answers {slug}` shows what is still open.
+
+**First answer wins.** If you answer in the terminal while a reply is on its way in ClickUp, the first one recorded is used and the other is ignored.
+
+Choose who is asked with `karimo-clickup members find "{name}"` and `karimo-clickup owner set {slug} {user_id}`; without an owner, `integrations.clickup.mentions.fallback_user_id` is used.
+
+---
+
 ## Settings
 
 In `.karimo/config.yaml` under `integrations.clickup`:
@@ -50,6 +72,9 @@ In `.karimo/config.yaml` under `integrations.clickup`:
 | Setting | Default | Meaning |
 |---------|---------|---------|
 | `enabled` | `false` | Turns the integration on |
+| `mode.default` | `companion` | `companion`, `remote` or `direct`, used when no mode was chosen or remembered |
+| `mode.remember_last` | `true` | Reuse the last mode you picked |
+| `remote.wait_minutes` | `10` | How long a remote session waits for an answer |
 | `sync.progress_comments` | `milestones` | `all`, `milestones` or `none` |
 | `sync.link_prs` | `true` | Add `[CU-{id}]` to PR titles |
 | `sync.create_dependencies` | `true` | Mirror `depends_on` in ClickUp |

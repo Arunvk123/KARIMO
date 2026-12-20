@@ -472,6 +472,7 @@ so option 1" "$(echo "$OUT" | jq -r .text | tr -d '\r')"
 check "wait records a ClickUp answer" "clickup" "$(jq -r '.items[2].answer.source' "$CLAR" | tr -d '\r')"
 check "wait records the author" "55" "$(jq -r '.items[2].answer.author_user_id' "$CLAR" | tr -d '\r')"
 "$CLI" wait demo Q-prd-001 --timeout 0 --interval 0 > /dev/null
+check "wait reads its timeout from config" "1" "$(sed -n '/^cmd_wait/,/^}/p' "$REPO_ROOT/.claude/plugins/karimo/lib/clickup/ask.sh" | grep -c 'remote.wait_minutes' | tr -d ' ')"
 check "waiting on an answered question returns at once" "0" "$?"
 
 # Q-1a-001 and Q-1a-002 (second one, after the outage) are open: only a status change counts

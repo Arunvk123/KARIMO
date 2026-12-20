@@ -28,7 +28,7 @@ Reference for all KARIMO slash commands available in Claude Code.
 |---------|---------|
 | `/karimo:configure` | Create or update project configuration |
 | `/karimo:doctor [--test]` | Check installation health (--test for quick verification) |
-| `/karimo:clickup {check\|sync}` | Check the ClickUp link and resend queued updates |
+| `/karimo:clickup {check\|sync\|mode\|answers}` | Check the ClickUp link, resend queued updates, switch interaction mode, pick up answers |
 | `/karimo:update` | Check for and apply KARIMO updates |
 
 ### Advanced

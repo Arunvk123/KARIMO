@@ -198,6 +198,14 @@ integrations:
       blocked: "blocked"
       complete: "complete"
 
+    mode:
+      default: companion        # companion | remote | direct
+      remember_last: true       # Keep the last used mode in .karimo/local-state.json (gitignored)
+
+    remote:
+      wait_minutes: 10          # How long a remote session waits for an answer before saving and stopping
+      poll_interval_seconds: 30
+
     mentions:
       fallback_user_id: ""      # Used when no owner resolves
 

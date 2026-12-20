@@ -298,13 +298,15 @@ cmd_answer() {
 # wait SLUG ID [--timeout S] [--interval S]
 # Exit 0 and answer JSON when answered, 2 on timeout, 1 on error.
 cmd_wait() {
-    local slug="${1:-}" id="${2:-}" timeout=600 interval=30 status answer start
+    local slug="${1:-}" id="${2:-}" timeout interval status answer start
+    timeout=$(( $(cfg remote.wait_minutes 10) * 60 ))
+    interval="$(cfg remote.poll_interval_seconds 30)"
     [ -n "$slug" ] && [ -n "$id" ] || die "wait: usage: wait <slug> <id> [--timeout S] [--interval S]"
     shift 2
     while [ $# -gt 0 ]; do
         case "$1" in
-            --timeout) timeout="${2:-600}"; shift 2 ;;
-            --interval) interval="${2:-30}"; shift 2 ;;
+            --timeout) timeout="${2:-$timeout}"; shift 2 ;;
+            --interval) interval="${2:-$interval}"; shift 2 ;;
             *) shift ;;
         esac
     done
