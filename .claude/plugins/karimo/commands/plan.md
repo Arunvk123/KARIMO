@@ -12,6 +12,8 @@ Start a structured interview to create a Product Requirements Document (PRD) tha
 
 ### ClickUp Questions
 
+Take the PRD's session lock first when ClickUp is linked (see "Session Lock" in the `interaction-modes` skill).
+
 When `integrations.clickup.enabled` is `true`, print the mode banner (`karimo-clickup mode banner [--mode ...] --prd {slug}`) at the start. Interview questions that need the PRD owner's decision go through the ask protocol in the `interaction-modes` skill, with the target `prd` and `"stage": "plan"`, instead of a direct prompt. Spawn the interviewer so it returns questions in batches (see the interviewer agent); ask each one with `karimo-clickup ask`.
 
 ---

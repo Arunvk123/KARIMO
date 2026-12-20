@@ -54,7 +54,7 @@ jobs:
           # Verify counts match expected values (v9.7.1)
           [ "$AGENTS" -eq 22 ] || { echo "❌ Agent count mismatch"; exit 1; }
           [ "$COMMANDS" -eq 12 ] || { echo "❌ Command count mismatch"; exit 1; }
-          [ "$SKILLS" -eq 9 ] || { echo "❌ Skill count mismatch"; exit 1; }
+          [ "$SKILLS" -eq 10 ] || { echo "❌ Skill count mismatch"; exit 1; }
           [ "$TEMPLATES" -eq 21 ] || { echo "❌ Template count mismatch"; exit 1; }
 
           echo "✓ All file counts verified"
@@ -73,6 +73,12 @@ jobs:
           cd /tmp/test-project
           bash .claude/plugins/karimo/bin/karimo-clickup help > /dev/null || { echo "❌ karimo-clickup failed"; exit 1; }
           echo "✓ ClickUp CLI installed"
+
+      - name: ClickUp tests (CLI and worker)
+        run: |
+          cd "$GITHUB_WORKSPACE"
+          bash tests/unit/test-clickup-cli.sh
+          bash tests/clickup/test-worker.sh
 
       - name: Verify PM agent topology
         run: |

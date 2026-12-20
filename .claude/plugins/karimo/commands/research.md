@@ -318,6 +318,8 @@ parameters:
 | `--external-only` | Skip internal research (web/docs only) |
 | `--mode {companion\|remote\|direct}` | ClickUp interaction mode for this session (remembered). See the `interaction-modes` skill |
 
+With ClickUp linked, take the PRD's session lock first (see "Session Lock" in the `interaction-modes` skill).
+
 ---
 
 ## Integration with Other Commands

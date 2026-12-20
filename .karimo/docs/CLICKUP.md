@@ -2,7 +2,7 @@
 
 Track KARIMO work in ClickUp. Each repository links to one Space, each PRD becomes a Folder, and each task and its status are kept up to date as KARIMO runs.
 
-**Status:** outbound sync (KARIMO → ClickUp) and questions answered in ClickUp or the terminal. Starting KARIMO from ClickUp is planned; see [the spec](../../specs/clickup-integration/SPEC.md).
+**Status:** outbound sync (KARIMO → ClickUp), questions answered in ClickUp or the terminal, and starting KARIMO from ClickUp through the polling worker. See [the spec](../../specs/clickup-integration/SPEC.md).
 
 ---
 
@@ -62,6 +62,33 @@ Pick one with `--mode` on `/karimo:research`, `plan`, `run` or `merge`, or with 
 **First answer wins.** If you answer in the terminal while a reply is on its way in ClickUp, the first one recorded is used and the other is ignored.
 
 Choose who is asked with `karimo-clickup members find "{name}"` and `karimo-clickup owner set {slug} {user_id}`; without an owner, `integrations.clickup.mentions.fallback_user_id` is used.
+
+---
+
+## Starting KARIMO from ClickUp
+
+A person can hand work to KARIMO without opening a terminal. Assign a task to the KARIMO member and set it to **To Do**. A polling worker on a Linux server (see [`worker/README.md`](../../worker/README.md)) picks it up within a minute and starts a headless session in the linked repository.
+
+| You do | KARIMO does |
+|--------|-------------|
+| Create a small task (complexity 4 or less, one wave) and assign it to KARIMO | Plans a single-task PRD from your description, builds it, opens a PR, and keeps the task updated. No interview. |
+| Create a large task and assign it to KARIMO | Researches it, then interviews you in comments on the task. When the PRD is ready it says so; move the task to To Do to continue. |
+| Answer a question and move its task to To Do | Applies your answer and continues the PRD. |
+| Move a Blocked task back to To Do | Retries it. |
+
+KARIMO comments "Picked up by KARIMO" with the host when it takes a task, and sets the task to **Blocked** with the reason and a log location if a session fails.
+
+**One session per PRD.** The worker and your own terminal share a lock, so KARIMO never works on a PRD that is open somewhere else. If a terminal session is running, the worker waits. A session that ended without releasing its lock is cleared by `/karimo:doctor` guidance or `karimo-clickup lock release {slug}`.
+
+**Who can start work.** By default any workspace member can. To restrict it, list ClickUp user ids in `integrations.clickup.intake.allowed_creators`; tasks from anyone else are set to Blocked with an explanation.
+
+| Setting | Default | Meaning |
+|---------|---------|---------|
+| `intake.enabled` | `true` | Allow tasks that people create |
+| `intake.small_task_max_complexity` | `4` | Largest complexity that skips the interview |
+| `intake.allowed_creators` | empty | ClickUp user ids allowed to start work; empty means anyone |
+
+You can also run an intake by hand: `/karimo:clickup intake {task_id}`.
 
 ---
 

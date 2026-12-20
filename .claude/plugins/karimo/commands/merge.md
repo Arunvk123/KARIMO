@@ -7,7 +7,7 @@ Consolidate feature branch changes and create final PR to main. This completes t
 - `--prd {slug}` (required): The PRD slug to merge.
 - `--skip-validation` (optional): Skip validation suite (use with caution).
 - `--auto-merge` (optional): Automatically merge PR after creation (requires passing validation).
-- `--mode {companion|remote|direct}` (optional): ClickUp interaction mode for this session (remembered). Questions follow the `interaction-modes` skill.
+- `--mode {companion|remote|direct}` (optional): ClickUp interaction mode for this session (remembered). Questions follow the `interaction-modes` skill. With ClickUp linked, take the PRD's session lock first (see "Session Lock" in that skill).
 
 ## Prerequisites
 

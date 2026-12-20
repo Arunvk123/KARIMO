@@ -70,6 +70,8 @@ kc mode banner --prd {slug} [--mode ...]
 MODE=$(kc mode resolve --prd {slug} [--mode ...])
 ```
 
+Take the PRD's session lock before anything else (see "Session Lock" in the `interaction-modes` skill; headless sessions skip it) and release it when the run finishes or pauses.
+
 Pass `--mode "$MODE"` to every `kc ask`. Follow the `interaction-modes` skill for all human questions: Phase 3 iteration questions, Phase 3.5 configuration questions, gate decisions, and questions the PM or reviewers raise during execution. The PM writes questions to a file and returns; this command asks them.
 
 **On `--resume`:**

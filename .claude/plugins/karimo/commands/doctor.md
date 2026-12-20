@@ -1283,6 +1283,13 @@ bash "$kc" check
 for outbox in .karimo/prds/*/clickup-outbox.jsonl; do
   [ -f "$outbox" ] && echo "$outbox: $(wc -l < "$outbox") queued calls"
 done
+
+# Session locks: held ones are fine, stale ones block nothing but should be cleared
+for lock in .karimo/locks/*.lock; do
+  [ -f "$lock" ] || continue
+  key=$(basename "$lock" .lock)
+  echo "$key: $(bash "$kc" lock status "$key" | jq -r '"\(.state) (host \(.host), session \(.session), since \(.started_at))"')"
+done
 ```
 
 | Result | Icon | Recommendation |
@@ -1292,6 +1299,8 @@ done
 | `FAIL statuses` | ❌ | Run `/karimo:configure --clickup` to add the missing statuses |
 | `WARN member` | ⚠️ | Use the KARIMO member's token so its actions are not attributed to a person |
 | Queued calls | ⚠️ | Run `/karimo:clickup sync` |
+| Lock `stale` | ⚠️ | Its session is gone. The next session takes it over, or clear it with `karimo-clickup lock release {key}` |
+| Lock `held`, older than a day | ⚠️ | Probably a session that ended without releasing. If nobody is working on that PRD, run `karimo-clickup lock release {key}` |
 
 If a PRD has merged task PRs, also confirm that one appears on its ClickUp task. If none does, tell the user to link this repository to the same Space in ClickUp's GitHub integration settings.
 

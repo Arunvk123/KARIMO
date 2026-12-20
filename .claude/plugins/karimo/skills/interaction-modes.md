@@ -130,6 +130,23 @@ On `--resume`:
 
 ---
 
+## Session Lock
+
+Only one session works on a PRD at a time, whether it was started by the ClickUp worker or at a terminal. At the start of `research`, `plan`, `run` and `merge` (and `/karimo:clickup intake`), when ClickUp is enabled:
+
+```bash
+if [ -z "$KARIMO_HEADLESS" ]; then
+  kc lock acquire {slug} --session "$SESSION" --mode "$MODE" || exit_busy
+fi
+```
+
+- Exit 10 means another session has the PRD. Say so, show `kc lock status {slug}` (host, session, since), and stop. Do not wait and do not take it over. If the person says the other session is gone, they can clear it with `kc lock release {slug}`.
+- **Headless sessions skip this.** The worker already holds the lock for the whole session.
+- Release it when you finish or pause, however that happens: `kc lock release {slug} --session "$SESSION"`.
+- Interactive sessions cannot record a process id that outlives a single shell command, so their lock goes stale by age (4 hours) rather than by a dead process. Releasing it at the end matters.
+
+---
+
 ## Rules
 
 - Never answer a question yourself, and never treat silence as consent.
