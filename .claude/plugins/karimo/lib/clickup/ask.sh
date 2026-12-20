@@ -216,6 +216,9 @@ fetch_answer() {
         --arg live "$live" --arg awaiting "$awaiting" --arg how "$how" --arg karimo "$karimo" \
         --arg qid "$comment_id" --argjson asked "$asked" \
         --argjson options "$(clar_get "$slug" "$id" '.options' | J -c . 2>/dev/null || echo '[]')" '
+        def pick($options): ([ascii_downcase | capture("^\\s*(option|opt\\.?|choice|#)?\\s*(?<n>[0-9]+)\\s*[).:]?\\s*$").n] | .[0])
+            | if . == null then null else tonumber end
+            | if . != null and . >= 1 and . <= ($options | length) then . else null end;
         ([.[0].comments[]?, .[1].comments[]?]
             | map(select((.user.id | tostring) != $karimo and (.id | tostring) != $qid and (.date | tonumber) > $asked))
             | unique_by(.id) | sort_by(.date | tonumber)) as $c
@@ -223,8 +226,7 @@ fetch_answer() {
         | (($c | map(.comment_text) | map(select(. != null)) | join("\n\n") | gsub("^\\s+|\\s+$"; ""))) as $text
         | select($moved or ($how == "loose" and ($c | length) > 0))
         | {text: (if $text == "" then "(no text, task moved to \($live))" else $text end),
-           selected_option: (if ($text | test("^[0-9]+$")) and (($text | tonumber) >= 1) and (($text | tonumber) <= ($options | length))
-                             then ($text | tonumber) else null end),
+           selected_option: ($text | pick($options)),
            source: "clickup",
            author_user_id: ($c | last | .user.id // null),
            answered_at: (if ($c | length) > 0 then (($c | last | .date | tonumber) / 1000 | floor | todate) else (now | floor | todate) end),
@@ -284,9 +286,12 @@ cmd_answer() {
     tmp=$(mktemp -p "$API_DIR")
     J -Rs --arg src "$source" --arg now "$(now_iso)" \
         --argjson options "$(clar_get "$slug" "$id" .options | J -c . 2>/dev/null || echo '[]')" '
+        def pick($options): ([ascii_downcase | capture("^\\s*(option|opt\\.?|choice|#)?\\s*(?<n>[0-9]+)\\s*[).:]?\\s*$").n] | .[0])
+            | if . == null then null else tonumber end
+            | if . != null and . >= 1 and . <= ($options | length) then . else null end;
         gsub("^\\s+|\\s+$"; "") as $t
         | {text: $t,
-           selected_option: (if ($t | test("^[0-9]+$")) and (($t | tonumber) >= 1) and (($t | tonumber) <= ($options | length)) then ($t | tonumber) else null end),
+           selected_option: ($t | pick($options)),
            source: $src, author_user_id: null, answered_at: $now, comment_ids: []}' "$file" > "$tmp"
     if ! record_answer "$slug" "$id" < "$tmp"; then
         echo "already $(clar_get "$slug" "$id" .status): the first answer wins"

@@ -445,6 +445,23 @@ check "answer source is the terminal" "terminal" "$(jq -r '.items[0].answer.sour
 check "terminal answer is a thread reply" "1" "$(log_count 'POST /comment/.*/reply')"
 check "reply says where it came from" "1" "$(grep -c 'Answered in terminal: 2' "$FAKE/state/bodies" | tr -d ' ')"
 check "answered task is still waiting on its other question" "0" "$(grep -c '"status": *"in progress"' "$FAKE/state/bodies" | tr -d ' ')"
+printf 'Option 1.\n' > "$WORK/opt.md"
+"$CLI" ask demo 1a --file "$WORK/q.json" --mode direct > /dev/null
+"$CLI" answer demo Q-1a-003 --file "$WORK/opt.md" --mode direct > /dev/null 2>&1
+check "a reply like 'Option 1.' selects option 1" "1" "$(jq -r '.items[] | select(.id == "Q-1a-003") | .answer.selected_option' "$CLAR" | tr -d '\r')"
+for form in '#2' '2)' 'choice 2' 'opt 2'; do
+    id=$("$CLI" ask demo 1a --file "$WORK/q.json" --mode direct)
+    printf '%s\n' "$form" > "$WORK/opt.md"
+    "$CLI" answer demo "$id" --file "$WORK/opt.md" > /dev/null
+    check "a reply of '$form' selects option 2" "2" "$(jq -r --arg id "$id" '.items[] | select(.id == $id) | .answer.selected_option' "$CLAR" | tr -d '\r')"
+done
+id=$("$CLI" ask demo 1a --file "$WORK/q.json" --mode direct)
+printf 'option 9\n' > "$WORK/opt.md"; "$CLI" answer demo "$id" --file "$WORK/opt.md" > /dev/null
+check "an option number out of range selects nothing" "null" "$(jq -r --arg id "$id" '.items[] | select(.id == $id) | .answer.selected_option' "$CLAR" | tr -d '\r')"
+printf 'I think option 1 is better\n' > "$WORK/opt.md"
+id=$("$CLI" ask demo 1a --file "$WORK/q.json" --mode direct); "$CLI" answer demo "$id" --file "$WORK/opt.md" > /dev/null
+check "a sentence is kept as text, not guessed" "null" "$(jq -r --arg id "$id" '.items[] | select(.id == $id) | .answer.selected_option' "$CLAR" | tr -d '\r')"
+"$CLI" mode resolve --mode companion > /dev/null
 printf 'something else\n' > "$WORK/late.md"
 reset_log
 OUT=$("$CLI" answer demo Q-2a-001 --file "$WORK/late.md")
@@ -490,7 +507,7 @@ Q-1a-002" "$("$CLI" clarify collect demo | tr -d '\r')"
 check "collected answer keeps the text" "Go with legacy" "$(jq -r '.items[] | select(.id == "Q-1a-001") | .answer.text' "$CLAR" | tr -d '\r')"
 rm -f "$FAKE/state/comments" "$FAKE/state/task"
 
-check "list filters by status" "Q-2a-001,Q-2a-002,Q-prd-001,Q-1a-001,Q-1a-002" "$("$CLI" clarify list demo --status answered | jq -r 'map(.id) | join(",")' | tr -d '\r')"
+check "list filters by status" "Q-2a-001,Q-2a-002,Q-prd-001,Q-1a-001,Q-1a-002,Q-1a-003,Q-1a-004,Q-1a-005,Q-1a-006,Q-1a-007,Q-1a-008,Q-1a-009" "$("$CLI" clarify list demo --status answered | jq -r 'map(.id) | join(",")' | tr -d '\r')"
 "$CLI" clarify applied demo Q-2a-001
 check "applied marks the answer used" "applied" "$(jq -r '.items[] | select(.id == "Q-2a-001") | .status' "$CLAR" | tr -d '\r')"
 check "applied records when" "true" "$(jq -r '.items[] | select(.id == "Q-2a-001") | .applied_at != null' "$CLAR" | tr -d '\r')"

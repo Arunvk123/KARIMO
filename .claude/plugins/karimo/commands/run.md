@@ -76,7 +76,7 @@ Pass `--mode "$MODE"` to every `kc ask`. Follow the `interaction-modes` skill fo
 
 **On `--resume`:**
 
-1. `kc clarify collect {slug}` records answers that people gave in ClickUp while no session was running.
+1. `kc clarify collect {slug}` records answers that people gave in ClickUp while no session was running. Commit `.karimo/prds/{NNN}_{slug}/clarifications.json` afterwards: the worker refuses to start on a repository with uncommitted changes.
 2. `kc clarify list {slug} --status answered` lists answers that have not been applied. Inject each into the brief or task context it belongs to (the question's `task_id`), then `kc clarify applied {slug} {id}`.
 3. If any question is still `open`, say where it is waiting and stop. Do not start work that depends on it.
 4. Otherwise set the PRD status back to `active` and continue from the first unfinished wave. Tasks that were not waiting on a question are never held back.
