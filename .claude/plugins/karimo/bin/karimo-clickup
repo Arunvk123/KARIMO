@@ -15,6 +15,8 @@ source "$LIB/config.sh"
 source "$LIB/api.sh"
 # shellcheck source=/dev/null
 source "$LIB/sync.sh"
+# shellcheck source=/dev/null
+source "$LIB/ask.sh"
 
 usage() {
     cat <<'EOF'
@@ -35,6 +37,21 @@ Sync (no-ops when integration is off; failures go to the outbox):
   pr <slug> <task_id> <url>            Record a PR: In Review + link comment
   pr-ref <slug> <task_id>              Print the PR title reference, e.g. [CU-abc]
   outbox flush [<slug>]                Retry queued calls
+
+Modes and questions:
+  mode [resolve|banner] [--mode M] [--headless] [--prd <slug>]
+                                       Resolve companion, remote or direct
+  ask <slug> <task_id|prd> --file <question.json> [--mode M]
+                                       Record and post a question; prints its id
+  wait <slug> <id> [--timeout S] [--interval S]
+                                       Wait for an answer: 0 answered, 2 timeout, 1 error
+  answer <slug> <id> --file <answer.md> [--source terminal|clickup]
+                                       Record an answer; the first answer wins
+  clarify list <slug> [--status S]     List clarifications as JSON
+  clarify collect <slug>               Record answers given in ClickUp while idle
+  clarify applied <slug> <id>          Mark an answer as used
+  members find <name|email>            Find a workspace member's user id
+  owner set <slug> <user_id>           Set who is mentioned on a PRD's questions
 EOF
 }
 
@@ -75,6 +92,21 @@ case "$command" in
         [ "${1:-}" = "flush" ] || { usage; exit 1; }
         shift
         cmd_outbox_flush "$@"
+        ;;
+    mode) cmd_mode "$@" ;;
+    ask) cmd_ask "$@" ;;
+    wait) cmd_wait "$@" ;;
+    answer) cmd_answer "$@" ;;
+    clarify) cmd_clarify "$@" ;;
+    members)
+        [ "${1:-}" = "find" ] || { usage; exit 1; }
+        shift
+        cmd_members_find "$@"
+        ;;
+    owner)
+        [ "${1:-}" = "set" ] || { usage; exit 1; }
+        shift
+        cmd_owner_set "$@"
         ;;
     help|--help|-h|"") usage ;;
     *) usage; exit 1 ;;

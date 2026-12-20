@@ -88,6 +88,11 @@ case "$method $path" in
     "POST /folder/"*"/list") r="{\"id\":\"L$(next_id)\"}" ;;
     "GET /list/"*"/task"*) r=$(cat "$FAKE_STATE/list_tasks" 2>/dev/null || echo '{"tasks":[]}') ;;
     "POST /list/"*"/task") r="{\"id\":\"T$(next_id)\",\"custom_id\":null,\"creator\":{\"id\":77}}" ;;
+    "GET /task/"*"/comment"*) r=$(cat "$FAKE_STATE/comments" 2>/dev/null || echo '{"comments":[]}') ;;
+    "GET /comment/"*"/reply"*) r=$(cat "$FAKE_STATE/replies" 2>/dev/null || echo '{"comments":[]}') ;;
+    "POST /task/"*"/comment") r="{\"id\":\"C$(next_id)\"}" ;;
+    "POST /comment/"*"/reply") r="{\"id\":\"R$(next_id)\"}" ;;
+    "GET /team") r='{"teams":[{"id":"W1","members":[{"user":{"id":55,"username":"Dana Lee","email":"dana@example.com"}},{"user":{"id":77,"username":"karimo","email":"k@example.com"}}]}]}' ;;
     "GET /task/"*) r=$(cat "$FAKE_STATE/task" 2>/dev/null || echo '{"status":{"status":"to do","type":"open"}}') ;;
     "GET /space/S1") r=$(cat "$FAKE_STATE/space") ;;
     *) r='{}' ;;
@@ -356,6 +361,142 @@ check "check passes with all statuses" "0" "$?"
 
 OUT=$(CLICKUP_API_TOKEN="" KARIMO_CLICKUP_ENV_FILE=/nonexistent "$CLI" check)
 check "check reports a missing token" "1" "$(echo "$OUT" | grep -c 'FAIL token' | tr -d ' ')"
+
+# --- Phase 2: modes --------------------------------------------------------------
+
+export FAKE_FAIL="" FAKE_FAIL_MATCH=""
+rm -f "$FAKE/state/task" "$PROJECT/.karimo/local-state.json"
+check "mode defaults to companion" "companion" "$("$CLI" mode resolve)"
+check "mode flag wins" "remote" "$("$CLI" mode resolve --mode remote)"
+check "mode flag is remembered" "remote" "$("$CLI" mode resolve)"
+check "last mode is kept out of the repo files" "remote" "$(jq -r .clickup.last_mode "$PROJECT/.karimo/local-state.json" | tr -d '\r')"
+"$CLI" mode resolve --mode companion > /dev/null
+check "headless is always remote" "remote" "$("$CLI" mode resolve --headless)"
+check "headless does not overwrite the saved mode" "companion" "$(jq -r .clickup.last_mode "$PROJECT/.karimo/local-state.json" | tr -d '\r')"
+check "KARIMO_HEADLESS env means remote" "remote" "$(KARIMO_HEADLESS=1 "$CLI" mode resolve)"
+check "banner names the mode" "1" "$("$CLI" mode banner | grep -c 'Mode: companion (last-used)')"
+"$CLI" mode resolve --mode bogus > /dev/null 2>&1
+check "unknown mode is refused" "1" "$?"
+echo '{"clickup":{"enabled":false}}' > "$PROJECT/.karimo/prds/demo/.execution_config.json"
+check "PRD opt-out forces direct" "direct" "$("$CLI" mode resolve --prd demo)"
+rm "$PROJECT/.karimo/prds/demo/.execution_config.json"
+sed -i 's/enabled: true/enabled: false/' "$PROJECT/.karimo/config.yaml"
+check "integration off forces direct" "direct" "$("$CLI" mode resolve --mode remote)"
+sed -i 's/enabled: false/enabled: true/' "$PROJECT/.karimo/config.yaml"
+"$CLI" mode resolve --mode companion > /dev/null
+
+# --- Phase 2: ask ----------------------------------------------------------------
+
+CLAR="$PROJECT/.karimo/prds/demo/clarifications.json"
+cat > "$WORK/q.json" <<'QEOF'
+{"question": "Which service gives the avatar URL?", "context": "Two services exist: café and legacy.",
+ "options": ["src/services/users.ts", "src/api/legacy/users.ts"], "stage": "run", "blocking": "task", "asked_by": "karimo-pm"}
+QEOF
+reset_log
+ID=$("$CLI" ask demo 2a --file "$WORK/q.json")
+check "ask prints the clarification id" "Q-2a-001" "$ID"
+check "ask records it as open" "open" "$(jq -r '.items[0].status' "$CLAR" | tr -d '\r')"
+check "ask records the mode" "companion" "$(jq -r '.items[0].mode_at_ask' "$CLAR" | tr -d '\r')"
+check "ask mentions the PRD owner" "55" "$(jq -r '.items[0].mention_user_id' "$CLAR" | tr -d '\r')"
+check "ask posts one comment" "1" "$(log_count 'POST /task/.*/comment')"
+check "ask comment is assigned to the owner" "1" "$(grep -c '"assignee": *55' "$FAKE/state/bodies" | tr -d ' ')"
+check "ask comment ends with a tag" "1" "$(grep -c '"type": *"tag"' "$FAKE/state/bodies" | tr -d ' ')"
+check "ask comment carries the question marker" "1" "$(grep -c 'q:Q-2a-001' "$FAKE/state/bodies" | tr -d ' ')"
+check "ask comment lists options" "1" "$(grep -c '2) src/api/legacy/users.ts' "$FAKE/state/bodies" | tr -d ' ')"
+check "ask keeps non-ASCII text" "1" "$(grep -c 'café' "$FAKE/state/bodies" | tr -d ' ')"
+check "ask sets Awaiting Response" "1" "$(grep -c 'Awaiting Response' "$FAKE/state/bodies" | tr -d ' ')"
+check "ask stores the comment id" "C" "$(jq -r '.items[0].clickup.comment_id[0:1]' "$CLAR" | tr -d '\r')"
+check "second question gets the next number" "Q-2a-002" "$("$CLI" ask demo 2a --file "$WORK/q.json")"
+check "PRD question uses the prd scope" "Q-prd-001" "$("$CLI" ask demo prd --file "$WORK/q.json")"
+check "PRD question has no task id" "null" "$(jq -r '.items[2].task_id' "$CLAR" | tr -d '\r')"
+
+reset_log
+check "direct ask still records the question" "Q-1a-001" "$("$CLI" ask demo 1a --file "$WORK/q.json" --mode direct)"
+check "direct ask makes no ClickUp call" "0" "$(wc -l < "$FAKE/state/log" | tr -d ' ')"
+"$CLI" mode resolve --mode companion > /dev/null
+
+export FAKE_FAIL=503 FAKE_FAIL_MATCH=/task/
+check "ask survives an outage" "Q-1a-002" "$("$CLI" ask demo 1a --file "$WORK/q.json" 2> /dev/null)"
+check "outage queues the post" "1" "$(grep -c post_question "$OUTBOX" | tr -d ' ')"
+export FAKE_FAIL="" FAKE_FAIL_MATCH=""
+reset_log
+"$CLI" outbox flush demo
+check "replay posts the question once" "1" "$(grep -c 'q:Q-1a-002' "$FAKE/state/bodies" | tr -d ' ')"
+reset_log
+"$CLI" outbox flush demo
+check "a posted question is not posted again" "0" "$(log_count 'POST')"
+
+# --- Phase 2: answer -------------------------------------------------------------
+
+printf '2\n' > "$WORK/a.md"
+"$CLI" answer demo Q-9z-001 --file "$WORK/a.md" > /dev/null 2>&1
+check "answer to an unknown id fails" "1" "$?"
+
+reset_log
+"$CLI" answer demo Q-2a-001 --file "$WORK/a.md"
+check "answer is recorded" "answered" "$(jq -r '.items[0].status' "$CLAR" | tr -d '\r')"
+check "bare number selects the option" "2" "$(jq -r '.items[0].answer.selected_option' "$CLAR" | tr -d '\r')"
+check "answer source is the terminal" "terminal" "$(jq -r '.items[0].answer.source' "$CLAR" | tr -d '\r')"
+check "terminal answer is a thread reply" "1" "$(log_count 'POST /comment/.*/reply')"
+check "reply says where it came from" "1" "$(grep -c 'Answered in terminal: 2' "$FAKE/state/bodies" | tr -d ' ')"
+check "answered task is still waiting on its other question" "0" "$(grep -c '"status": *"in progress"' "$FAKE/state/bodies" | tr -d ' ')"
+printf 'something else\n' > "$WORK/late.md"
+reset_log
+OUT=$("$CLI" answer demo Q-2a-001 --file "$WORK/late.md")
+check "second answer is refused" "1" "$(echo "$OUT" | grep -c 'first answer wins' | tr -d ' ')"
+check "second answer changes nothing" "2" "$(jq -r '.items[0].answer.selected_option' "$CLAR" | tr -d '\r')"
+check "second answer makes no call" "0" "$(wc -l < "$FAKE/state/log" | tr -d ' ')"
+
+reset_log
+"$CLI" answer demo Q-2a-002 --file "$WORK/late.md" > /dev/null
+check "last answer sets the task back to In Progress" "1" "$(grep -c '"status": *"in progress"' "$FAKE/state/bodies" | tr -d ' ')"
+
+# --- Phase 2: wait and collect ---------------------------------------------------
+
+echo '{"status":{"status":"Awaiting Response","type":"custom"}}' > "$FAKE/state/task"
+rm -f "$FAKE/state/comments" "$FAKE/state/replies"
+"$CLI" wait demo Q-prd-001 --timeout 0 --interval 0 > /dev/null 2>&1
+check "wait times out with exit 2" "2" "$?"
+
+echo '{"comments":[{"id":"900","comment_text":"KARIMO echo","user":{"id":77},"date":"9999999999999"}]}' > "$FAKE/state/comments"
+"$CLI" wait demo Q-prd-001 --timeout 0 --interval 0 > /dev/null 2>&1
+check "KARIMO's own comments never answer" "2" "$?"
+
+echo '{"comments":[{"id":"901","comment_text":"Use the typed one","user":{"id":55},"date":"9999999999990"}]}' > "$FAKE/state/comments"
+echo '{"comments":[{"id":"902","comment_text":"so option 1","user":{"id":55},"date":"9999999999995"}]}' > "$FAKE/state/replies"
+OUT=$("$CLI" wait demo Q-prd-001 --timeout 0 --interval 0)
+check "a human comment answers while waiting" "0" "$?"
+check "comment and reply are joined in order" "Use the typed one
+
+so option 1" "$(echo "$OUT" | jq -r .text | tr -d '\r')"
+check "wait records a ClickUp answer" "clickup" "$(jq -r '.items[2].answer.source' "$CLAR" | tr -d '\r')"
+check "wait records the author" "55" "$(jq -r '.items[2].answer.author_user_id' "$CLAR" | tr -d '\r')"
+"$CLI" wait demo Q-prd-001 --timeout 0 --interval 0 > /dev/null
+check "waiting on an answered question returns at once" "0" "$?"
+
+# Q-1a-001 and Q-1a-002 (second one, after the outage) are open: only a status change counts
+rm -f "$FAKE/state/replies"
+echo '{"comments":[{"id":"903","comment_text":"Go with legacy","user":{"id":55},"date":"9999999999999"}]}' > "$FAKE/state/comments"
+check "collect ignores a reply without a status change" "" "$("$CLI" clarify collect demo)"
+echo '{"status":{"status":"to do","type":"open"}}' > "$FAKE/state/task"
+check "collect picks up answers after To Do" "Q-1a-001
+Q-1a-002" "$("$CLI" clarify collect demo | tr -d '\r')"
+check "collected answer keeps the text" "Go with legacy" "$(jq -r '.items[] | select(.id == "Q-1a-001") | .answer.text' "$CLAR" | tr -d '\r')"
+rm -f "$FAKE/state/comments" "$FAKE/state/task"
+
+check "list filters by status" "Q-2a-001,Q-2a-002,Q-prd-001,Q-1a-001,Q-1a-002" "$("$CLI" clarify list demo --status answered | jq -r 'map(.id) | join(",")' | tr -d '\r')"
+"$CLI" clarify applied demo Q-2a-001
+check "applied marks the answer used" "applied" "$(jq -r '.items[] | select(.id == "Q-2a-001") | .status' "$CLAR" | tr -d '\r')"
+check "applied records when" "true" "$(jq -r '.items[] | select(.id == "Q-2a-001") | .applied_at != null' "$CLAR" | tr -d '\r')"
+
+# --- Phase 2: owner --------------------------------------------------------------
+
+check "members find matches by email" "55" "$("$CLI" members find dana@ | jq -r '.[0].id' | tr -d '\r')"
+check "members find matches by name" "1" "$("$CLI" members find "DANA" | jq 'length' | tr -d '\r')"
+"$CLI" owner set demo 77
+check "owner set updates the mapping" "77" "$(jq -r .owner_user_id "$LINK" | tr -d '\r')"
+"$CLI" owner set demo abc > /dev/null 2>&1
+check "owner set needs a numeric id" "1" "$?"
 
 # Summary
 echo ""

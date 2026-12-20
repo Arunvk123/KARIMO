@@ -46,7 +46,8 @@
             "additionalProperties": false,
             "properties": {
               "task_id": { "type": "string" },
-              "comment_id": { "type": "string" }
+              "comment_id": { "type": "string" },
+              "reply_id": { "type": "string", "description": "Thread reply recording a terminal answer" }
             }
           },
           "status": {
