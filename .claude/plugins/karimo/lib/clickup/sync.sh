@@ -223,9 +223,16 @@ prd_description() {
 }
 
 prd_init() {
-    local slug="$1" title="" folder_id list_id task_id owner folders space_id
+    local slug="$1" title="" folder_id list_id task_id owner folders space_id control="" origin="research"
     shift
-    [ "${1:-}" = "--title" ] && title="${2:-}"
+    while [ $# -gt 0 ]; do
+        case "$1" in
+            --title) title="${2:-}"; shift 2 ;;
+            --control-task) control="${2:-}"; shift 2 ;;
+            --origin) origin="${2:-}"; shift 2 ;;
+            *) shift ;;
+        esac
+    done
     [ -f "$(link_file "$slug")" ] && return 0
     [ -n "$title" ] || title="$(prd_title "$slug")"
     space_id="$(cfg space_id)"
@@ -253,9 +260,14 @@ prd_init() {
 
     local tasks control_name
     control_name=$(printf '%s' "$title" | J -Rr '"📋 PRD: " + .')
-    tasks=$(api GET "/list/$list_id/task?include_closed=true") || return $?
-    task_id=$({ printf '%s' "$control_name" | J -Rs .; printf '%s' "$tasks"; } \
-        | J -rs '.[0] as $n | [.[1].tasks[] | select(.name == $n)][0].id // empty')
+    if [ -n "$control" ]; then
+        # Intake: the person's own task is the control task
+        task_id="$control"
+    else
+        tasks=$(api GET "/list/$list_id/task?include_closed=true") || return $?
+        task_id=$({ printf '%s' "$control_name" | J -Rs .; printf '%s' "$tasks"; } \
+            | J -rs '.[0] as $n | [.[1].tasks[] | select(.name == $n)][0].id // empty')
+    fi
     if [ -z "$task_id" ]; then
         local out
         out=$({ printf '%s' "$control_name" | J -Rs .; prd_description "$slug" | J -Rs .; } \
@@ -269,8 +281,8 @@ prd_init() {
     mkdir -p "$(prd_dir "$slug")"
     J -n --arg slug "$slug" --arg space "$space_id" --arg folder "$folder_id" --arg list "$list_id" \
         --arg task "$task_id" --arg owner "${KARIMO_CLICKUP_OWNER:-$(cfg mentions.fallback_user_id)}" \
-        --arg now "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
-        '{version: 1, prd_slug: $slug, origin: "research", space_id: $space, folder_id: $folder,
+        --arg now "$(date -u +%Y-%m-%dT%H:%M:%SZ)" --arg origin "$origin" \
+        '{version: 1, prd_slug: $slug, origin: $origin, space_id: $space, folder_id: $folder,
           list_id: $list, prd_task_id: $task,
           owner_user_id: (if $owner == "" then null else ($owner | tonumber) end),
           tasks: {}, created_at: $now}' > "$(link_file "$slug")"

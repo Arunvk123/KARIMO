@@ -625,6 +625,68 @@ check "an unapplied answer on the PRD is an answer" "answer" "$(classify P1 .kin
 check "an answer resumes the run" "/karimo:run --prd cls --resume" "$(classify K1a .command)"
 rm -rf "$CL"
 
+# --- Phase 3: intake -------------------------------------------------------------
+
+cat > "$FAKE/state/task" <<'IEOF'
+{"id":"86ABC","name":"Add Dark Mode! (settings page)","text_content":"Users want a dark theme.","status":{"status":"to do","type":"open"},
+ "creator":{"id":55},"list":{"id":"L9"},"folder":{"id":"F9"},"url":"https://app.clickup.com/t/86ABC",
+ "attachments":[{"title":"mock.png","url":"https://example.com/mock.png"}]}
+IEOF
+echo '{"comments":[{"id":"c1","user":{"id":55},"comment_text":"Please keep it small","date":"1700000000000"}]}' > "$FAKE/state/comments"
+
+check "intake slug is kebab-cased with the task id" "cu-86abc-add-dark-mode-settings-page" "$("$CLI" intake slug 86ABC)"
+OUT=$("$CLI" intake read 86ABC)
+check "intake read returns the task" "Add Dark Mode! (settings page)" "$(echo "$OUT" | jq -r .name | tr -d '\r')"
+check "intake read returns the description" "Users want a dark theme." "$(echo "$OUT" | jq -r .description | tr -d '\r')"
+check "intake read returns the creator" "55" "$(echo "$OUT" | jq -r .creator_id | tr -d '\r')"
+check "intake read returns attachments" "mock.png" "$(echo "$OUT" | jq -r '.attachments[0].title' | tr -d '\r')"
+check "intake read returns comments" "Please keep it small" "$(echo "$OUT" | jq -r '.comments[0].text' | tr -d '\r')"
+
+reset_log
+"$CLI" intake gate 86ABC
+check "gate allows anyone when no creators are listed" "0" "$?"
+check "gate makes no call when nothing is restricted" "0" "$(wc -l < "$FAKE/state/log" | tr -d ' ')"
+printf '    intake:\n      allowed_creators: [55, 56]\n' >> "$PROJECT/.karimo/config.yaml"
+"$CLI" intake gate 86ABC
+check "gate allows a listed creator" "0" "$?"
+sed -i 's/allowed_creators: \[55, 56\]/allowed_creators: [70]/' "$PROJECT/.karimo/config.yaml"
+reset_log
+"$CLI" intake gate 86ABC 2> /dev/null
+check "gate refuses an unlisted creator" "11" "$?"
+check "a refused task is set to Blocked" "1" "$(grep -c '"status": *"blocked"' "$FAKE/state/bodies" | tr -d ' ')"
+check "a refused task gets an explanation" "1" "$(grep -c 'allowed_creators' "$FAKE/state/bodies" | tr -d ' ')"
+sed -i '/^    intake:$/,/allowed_creators/d' "$PROJECT/.karimo/config.yaml"
+
+"$CLI" intake adopt 86ABC --size huge > /dev/null 2>&1
+check "adopt needs small or large" "1" "$?"
+reset_log
+SLUG=$("$CLI" intake adopt 86ABC --size small)
+check "adopt prints the slug" "cu-86abc-add-dark-mode-settings-page" "$SLUG"
+ILINK="$PROJECT/.karimo/prds/$SLUG/clickup.json"
+check "small intake is marked as intake" "intake" "$(jq -r .origin "$ILINK" | tr -d '\r')"
+check "the task is the control task" "86ABC" "$(jq -r .prd_task_id "$ILINK" | tr -d '\r')"
+check "the task is also task 1a" "86ABC" "$(jq -r '.tasks["1a"].clickup_task_id' "$ILINK" | tr -d '\r')"
+check "the creator owns the PRD" "55" "$(jq -r .owner_user_id "$ILINK" | tr -d '\r')"
+check "the task's list is kept for later syncs" "L9" "$(jq -r .list_id "$ILINK" | tr -d '\r')"
+check "small adopt creates nothing in ClickUp" "0" "$(log_count 'POST')"
+reset_log
+check "adopt is safe to repeat" "$SLUG" "$("$CLI" intake adopt 86ABC --size small)"
+check "a repeat makes no write" "0" "$(log_count 'POST\|PUT')"
+check "classify now sees an existing PRD" "resume" "$("$CLI" classify 86ABC | jq -r .kind | tr -d '\r')"
+rm -rf "$PROJECT/.karimo/prds/$SLUG"
+
+reset_log
+SLUG=$("$CLI" intake adopt 86ABC --size large)
+ILINK="$PROJECT/.karimo/prds/$SLUG/clickup.json"
+check "large intake creates a folder and a list" "2" "$(log_count 'POST /space/S1/folder\|POST /folder/.*/list')"
+check "large intake adopts the task instead of creating one" "0" "$(log_count 'POST /list/.*/task')"
+check "large intake keeps the original as control task" "86ABC" "$(jq -r .prd_task_id "$ILINK" | tr -d '\r')"
+check "large intake is marked as intake" "intake" "$(jq -r .origin "$ILINK" | tr -d '\r')"
+check "large intake records the creator as owner" "55" "$(jq -r .owner_user_id "$ILINK" | tr -d '\r')"
+check "large intake has no task mapping yet" "0" "$(jq -r '.tasks | length' "$ILINK" | tr -d '\r')"
+rm -rf "$PROJECT/.karimo/prds/$SLUG"
+rm -f "$FAKE/state/task" "$FAKE/state/comments"
+
 # Summary
 echo ""
 echo "=== Test Summary ==="

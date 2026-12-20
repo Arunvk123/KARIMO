@@ -55,6 +55,28 @@ cfg() {
     echo "${value:-$default}"
 }
 
+# Read a list under integrations.clickup, inline [a, b] or "- a" lines; one item per line
+cfg_list() {
+    local key="${1##*.}"
+    [ -f "$CONFIG_FILE" ] || return 0
+    tr -d '\r' < "$CONFIG_FILE" | awk -v key="$key" '
+        function clean(v) { gsub(/^[ \t"\047]+|[ \t"\047]+$/, "", v); return v }
+        inlist {
+            if ($0 ~ /^[ \t]*- /) { line = $0; sub(/^[ \t]*- /, "", line); sub(/[ \t]+#.*$/, "", line); if (clean(line) != "") print clean(line); next }
+            if ($0 ~ /^[ \t]*(#|$)/) next
+            exit
+        }
+        $0 ~ "^[ \t]*" key ":" {
+            v = $0; sub(/^[^:]*:[ \t]*/, "", v); sub(/[ \t]+#.*$/, "", v)
+            if (v ~ /^\[/) {
+                gsub(/[\[\]]/, "", v); n = split(v, parts, ",")
+                for (i = 1; i <= n; i++) if (clean(parts[i]) != "") print clean(parts[i])
+                exit
+            }
+            if (v == "") inlist = 1
+        }'
+}
+
 enabled() {
     [ "$(cfg enabled false)" = "true" ]
 }
