@@ -245,3 +245,18 @@ cmd_classify() {
         --arg command "$command" --arg reason "$reason" \
         '{kind: $kind, slug: $slug, target: $target, stage: $stage, command: $command, lock_key: $slug, reason: $reason}'
 }
+
+# block TASK_ID --file MESSAGE.md: set any task to Blocked and say why.
+# Works for tasks that are not in a PRD yet (intake) and for failed sessions.
+cmd_block() {
+    local task_id="${1:-}" file="" cur
+    [ -n "$task_id" ] || die "block: usage: block <task_id> --file <message.md>"
+    shift
+    [ "${1:-}" = "--file" ] && file="${2:-}"
+    [ -f "$file" ] || die "block: message file not found: $file"
+    enabled || return 0
+    J -n --arg s "$(status_name blocked)" '{status: $s}' | api PUT "/task/$task_id" > /dev/null \
+        || die "block failed: $(api_error)"
+    tr -d '\r' < "$file" | J -Rs '{comment_text: ., notify_all: false}' | api POST "/task/$task_id/comment" > /dev/null \
+        || warn "blocked $task_id but the comment failed: $(api_error)"
+}

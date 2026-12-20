@@ -69,6 +69,7 @@ Inbound work (used by the worker and by intake):
   intake adopt <task_id> --size small|large [--slug S]
                                        Make the task a PRD control task; prints the slug
   intake slug <task_id>                The slug adopt would use
+  block <task_id> --file <message.md>  Set a task to Blocked and comment why
   classify <task_id>                   Decide what a picked-up task is: answer, retry, resume, intake or skip (JSON)
 EOF
 }
@@ -130,6 +131,7 @@ case "$command" in
     claim) cmd_claim "$@" ;;
     lock) cmd_lock "$@" ;;
     classify) cmd_classify "$@" ;;
+    block) cmd_block "$@" ;;
     intake) cmd_intake "$@" ;;
     help|--help|-h|"") usage ;;
     *) usage; exit 1 ;;

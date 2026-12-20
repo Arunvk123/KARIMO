@@ -1,0 +1,19 @@
+[Unit]
+Description=KARIMO worker: one ClickUp poll cycle
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=karimo
+EnvironmentFile=/etc/karimo-worker/worker.env
+ExecStart=/opt/karimo/worker/karimo-worker.sh cycle
+# Sessions outlive the cycle that started them, so only stop the main process
+KillMode=process
+TimeoutStartSec=300
+# Hardening: the worker needs its home, the repos and the network, nothing else
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=read-only
+ReadWritePaths=/home/karimo /var/log/karimo-worker
